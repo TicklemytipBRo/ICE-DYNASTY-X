@@ -6,7 +6,7 @@
   <title>Ice Dynasty X — Arena</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080f1a'/%3E%3Cpath d='M18 12v31q0 6 6 6h24v-9H28V12' fill='%23cefa54'/%3E%3Cellipse cx='44' cy='29' rx='10' ry='5' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css?v=booth-8a">
-<link rel="stylesheet" href="arena-x.css?v=skill-2">
+<link rel="stylesheet" href="arena-x.css?v=crease3">
 </head>
 <body>
   <main id="app">
@@ -35,7 +35,7 @@
       <div id="callout" class="callout hidden" aria-live="polite"><span id="callout-kicker"></span><strong id="callout-title"></strong><p id="callout-detail"></p></div>
       <div class="player-hud"><div class="player-role" id="player-role">C</div><div><div class="player-title"><b id="player-number">#29</b><strong id="player-name"></strong><span id="possession">GET THE PUCK</span></div><div class="stamina"><i id="stamina-bar"></i></div></div></div>
       <div class="shot-hud hidden" id="shot-hud"><span>SHOT POWER</span><div><i id="power-bar"></i></div><small id="shot-release-hint">Release SPACE to shoot</small></div>
-      <div id="dxReticle" aria-hidden="true"><i></i></div><div class="dx-mouse-hint">MOUSE: move stick · pull back + flick · hold right click / Alt to look</div><div id="puck-beacon" class="hidden"><i></i><span>PUCK</span></div><div id="stick-status"><b id="stick-label">STICK CONTROL</b><div class="stick-grid"><i id="stick-point"></i></div></div><div id="academy-panel" class="hidden"><small id="academy-counter"></small><h3 id="academy-title"></h3><p id="academy-detail"></p><div class="academy-buttons"><button id="academy-next" disabled>NEXT</button><button id="academy-retry">RETRY</button><button id="academy-skip">SKIP</button><button id="academy-exit">EXIT</button></div></div><div class="bottom-actions"><select id="camera-select" aria-label="Camera angle"></select><button id="track-toggle">TRACK: ON</button><button id="camera">CAMERA <span>Broadcast</span></button><button id="help-game">CONTROLS <kbd>?</kbd></button></div>
+      <div id="dxReticle" aria-hidden="true"><i></i></div><div class="dx-mouse-hint">Scroll to tilt · Hold middle to deke · Right drag to look</div><div id="puck-beacon" class="hidden"><i></i><span>PUCK</span></div><div id="stick-status"><small id="blade-degrees"></small><b id="stick-label">STICK CONTROL</b><div class="stick-grid"><i id="stick-point"></i></div></div><div id="academy-panel" class="hidden"><small id="academy-counter"></small><h3 id="academy-title"></h3><p id="academy-detail"></p><div class="academy-buttons"><button id="academy-next" disabled>NEXT</button><button id="academy-retry">RETRY</button><button id="academy-skip">SKIP</button><button id="academy-exit">EXIT</button></div></div><div class="bottom-actions"><select id="camera-select" aria-label="Camera angle"></select><button id="track-toggle">TRACK: ON</button><button id="camera">CAMERA <span>Broadcast</span></button><button id="help-game">CONTROLS <kbd>?</kbd></button></div>
       <div class="keyboard-hints" id="key-hints"><span><kbd>W A S D</kbd> Skate</span><span><kbd>SPACE</kbd> Hold to shoot</span><span><kbd>X</kbd> Pass</span><span><kbd>E</kbd> Check</span><span><kbd>Q</kbd> Switch</span><span><kbd>SHIFT</kbd> Sprint</span></div>
     </section>
     <div id="touch-controls" class="hidden"><div id="joystick" aria-label="Drag to skate"><div id="joystick-knob"></div><span>SKATE</span></div><div class="touch-buttons"><button data-touch="switch" class="touch-small">SWITCH</button><button data-touch="sprint" class="touch-small">SPRINT</button><button data-touch="check">CHECK</button><button data-touch="pass">PASS</button><button data-touch="shoot" class="touch-shot">SHOOT</button></div></div>
@@ -49,6 +49,6 @@
     <div id="loading"><div class="wordmark">DYNASTY<span>X</span></div><span>PREPARING THE ICE</span><i></i></div>
     <noscript>This game needs JavaScript enabled to run.</noscript>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=skill-2"></script>
+  <script type="module" src="./bootstrap.mjs?v=crease3"></script>
 </body>
 </html>

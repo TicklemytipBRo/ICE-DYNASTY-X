@@ -4,9 +4,10 @@ export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERAS=[['first','First person'],['chase','Over shoulder'],['follow','Puck follow'],['broadcast','Broadcast'],['overhead','Overhead']];
 export class MouseStick {
- constructor(){this.sensitivity=1;this.reset();}
+ constructor(){this.sensitivity=1;this.angle=0;this.reset();}
  reset(){this.side=0;this.reach=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
- pose(){return {stickX:this.side,stickReach:this.reach,stickLift:clamp((this.reach-.3)/.7,0,1),stickArmed:this.armed};}
+ tilt(direction){this.angle=clamp(this.angle+Math.sign(direction)*5,-35,60);}
+ pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,stickLift:clamp((this.reach-.3)/.7+this.angle/60,0,1),stickArmed:this.armed};}
  move(dx,dy,time=performance.now()){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
   const sx=clamp(dx*this.sensitivity/105,-1.7,1.7),sy=clamp(-dy*this.sensitivity/110,-1.7,1.7);
@@ -23,7 +24,7 @@ export class MouseStick {
    }else if(Math.abs(lateral)>.52&&Math.abs(sum.x)>.34&&Math.abs(sum.x)>Math.abs(sum.y)*1.25){
     release={type:'pass',side:Math.sign(lateral),reach:this.reach,power:clamp(.42+Math.abs(sum.x)*.50,.45,1),lift:clamp((this.reach+.25)*.45,0,.6)};
    }else if(this.reach>.4&&forward>.8){this.armed=false;} // slow extension/lift, no release
-   if(release){this.armed=false;this.lastGesture=time;this.history=[];this.gesture=release;return release;}
+   if(release){release.lift=clamp(release.lift+this.angle/60,0,1);this.armed=false;this.lastGesture=time;this.history=[];this.gesture=release;return release;}
   }
   return null;
  }
@@ -41,13 +42,13 @@ export function aimFromBlade(p,side,lift){
 export function performStickGesture(game,gesture){
  const p=game.players[game.selected];
  if(!p||!gesture||!['play','faceoff'].includes(game.mode))return false;
- if(game.mode==='faceoff')return gesture.type==='shot'&&!!game.drawFaceoff?.();
+ if(game.mode==='faceoff'){if(p.goalie)return false;game.drawSide=gesture.side;return !!game.drawFaceoff?.();}
  if(p.active===false||p.stun>0)return false;
  if(game.puck.owner!==p.id){
   if(gesture.type==='shot')return p.goalie?game.goalieAction('poke'):!!game.stickPoke?.(p);
-  return p.goalie?game.goalieAction(gesture.side<0?'slideLeft':'slideRight'):false;
+  return false;
  }
- if(gesture.type==='pass'||p.goalie){
+ if(gesture.type==='pass'){
   const d=stickDirection(p,gesture.type==='pass'?gesture.side:gesture.side*.6,gesture.type==='pass'?.24:1);
   return game.pass(p,{...d,power:gesture.power,lift:gesture.lift,mouseGesture:true});
  }

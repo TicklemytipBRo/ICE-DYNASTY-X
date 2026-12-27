@@ -99,10 +99,6 @@ export function buildAthlete(view,p,team){
  for(let i=0;i<6;i++){const tape=box(stick,team.tape||0xd4e0e6,[.065,.18,.22],[2.3+i*.145,.16,1.13]);tape.castShadow=false;}
  if(p.hand==='R')stick.scale.z=-1;
  if(p.goalie){
-  const blocker=ell(torso,team.pads||0xe4edf1,[.23,.50,.40],[.83,1.88,.99],plastic);
-  box(torso,trim,[.075,.46,.64],[1.04,1.88,.99],plastic);
-  ell(torso,team.pads||0xe4edf1,[.30,.38,.46],[1.0,1.92,-1.04],plastic);
-  for(let i=0;i<4;i++)rod(torso,[1.27,1.7,-1.34+i*.15],[1.23,2.12,-1.34+i*.15],.025,trim);
   rod(stick,[1.12,1.3,.83],[2.28,.2,1.13],.15,trim);
  }
  const fg=p.team===0?(team.numberColor||'#ffffff'):team.dark;
@@ -134,21 +130,18 @@ export function buildViewmodel(view){
  const stick=new THREE.Group();gear.add(stick);rod(stick,[.72,-.44,-1.41],[-.12,-1.42,-3.3],.039,0x12181d);rod(stick,[-.12,-1.42,-3.3],[-.62,-1.41,-3.38],.062,0x273c48);
  for(let j=0;j<5;j++)box(stick,white,[.038,.11,.12],[-.14-j*.094,-1.41,-3.37]);
  m(keeper,white,[.33,.35,.53],[-.71,-.81,-1.10],plastic);m(keeper,white,[.33,.35,.53],[.71,-.81,-1.10],plastic);
- const glove=m(keeper,white,[.38,.29,.31],[-.76,-.51,-1.65],plastic);glove.rotation.z=-.45;
- for(let j=0;j<4;j++)rod(keeper,[-1.02+j*.14,-.62,-1.86],[-1.02+j*.14,-.38,-1.86],.018,0x354657);
- box(keeper,white,[.54,.33,.18],[.70,-.48,-1.68],plastic);box(keeper,0x264a71,[.47,.08,.20],[.70,-.39,-1.70]);
  const goalieStick=new THREE.Group();keeper.add(goalieStick);rod(goalieStick,[.70,-.42,-1.45],[.15,-1.28,-3],.055,0x202c39);
  rod(goalieStick,[.43,-.91,-2.29],[.15,-1.28,-3],.095,0xe4e8eb);rod(goalieStick,[.15,-1.28,-3],[-.56,-1.28,-3],.065,0x242c31);
- return{root,gear,keeper,stick,goalieStick,armLeft,armRight,glove};
+ return{root,gear,keeper,stick,goalieStick,armLeft,armRight};
 }
 export function updateViewmodel(view,active,p){
  const m=view.fpModel;m.root.visible=!!active;if(!active||!p)return;const side=view.stickX||0,reach=view.stickReach||0;
- m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;const manual=!!view.game.lastInput?.mouseStick;m.stick.visible=!manual;m.goalieStick.visible=!manual;m.glove.visible=!manual;
+ m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;const manual=!!view.game.lastInput?.mouseStick;m.stick.visible=!manual;m.goalieStick.visible=!manual;
  m.root.position.y=Math.sin((p.skate||0)*2.05)*.018*Math.min(1,Math.hypot(p.vx,p.vz)/14);
  const power=view.game.charge||0;
  m.stick.rotation.y=side*.34;m.stick.rotation.x=-reach*.13-power*.16;m.stick.position.x=side*.30;
  m.armLeft.rotation.z=side*.22;m.armRight.rotation.z=side*.17;m.goalieStick.rotation.y=side*.42;m.goalieStick.position.x=side*.34;m.goalieStick.rotation.x=-reach*.11;
- m.keeper.position.y=p.butterfly?-.16:0;m.glove.position.y=p.glove>0?-.28:-.51;
+ m.keeper.position.y=p.butterfly?-.16:0;
 }
 export function buildCrowd(view){
  const random=(i)=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
@@ -181,9 +174,9 @@ export function buildCrowd(view){
  view.crowdFans={signs,foam,count:people.length};
 }
 export function animateCrowd(view){
- if(!view.crowdFans)return;const t=view.visualTime,amp=view.flash>0?.28:.075;
+ if(!view.crowdFans)return;const t=view.visualTime,amp=(view.flash>0||view.reaction>0)?.28:.075;
  for(const {o,p,phase} of view.crowdFans.signs){o.position.y=p.y+2.2+Math.sin(t*3+phase)*amp;o.rotation.z=Math.sin(t*2+phase)*amp;}
- for(const {o,p,phase} of view.crowdFans.foam){o.rotation.z=Math.sin(t*3.2+phase)*(view.flash>0?.5:.13);o.position.y=p.y+1.03+Math.sin(t*2.7+phase)*amp;}
+ for(const {o,p,phase} of view.crowdFans.foam){o.rotation.z=Math.sin(t*3.2+phase)*((view.flash>0||view.reaction>0)?.5:.13);o.position.y=p.y+1.03+Math.sin(t*2.7+phase)*amp;}
 }
 export function setupReflection(view){
  view.mirrorCamera=new THREE.PerspectiveCamera();view.mirrorTarget=new THREE.WebGLRenderTarget(768,432,{depthBuffer:true});view.mirrorMatrix=new THREE.Matrix4();view.mirrorClip=new THREE.Plane(new THREE.Vector3(0,1,0),-.025);

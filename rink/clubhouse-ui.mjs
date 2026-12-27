@@ -6,7 +6,7 @@ const LESSONS=[
  ['SKATE INTO SPACE','Use {up}, {left}, {down}, {right} to skate. Hold {sprint} to sprint. Release sprint and hold {stop} to stop sharply. Look for open ice before chasing the puck.','skating'],
  ['PASS AND MOVE','Face an open teammate and press {pass}, or right mouse. Move into space after the pass. A passing lane is the clear path between you and your teammate.','passing'],
  ['PICK YOUR SHOT','Hold {shoot}, or left mouse, for power and release to shoot. Use your aim controls to target a corner. Press {shotType} to change shot type; hold {oneTimer} to shoot a pass on arrival.','shooting'],
- ['OWN THE CREASE','Goalie controls are separate. Use {butterfly}, or left mouse, to cover low shots. Use {glove}, or right mouse, for high saves, {slideLeft}/{slideRight} to slide, and {freeze} to cover the puck.','goaliePractice'],
+ ['OWN THE CREASE','Goalie controls are separate. Use {butterfly}, or left mouse, to cover low shots. Stay upright for high saves, use {slideLeft}/{slideRight} to slide, and {freeze} to cover the puck.','goaliePractice'],
  ['BUILD YOUR CLUB','Earn coins and open player packs. Every unique player in all 32 published NHL rosters has an equal chance per card. Assign collected forwards, defenders and a goalie, customize your club, then choose PLAY THIS TEAM.',null],
  ['TAKE THE ICE','Start on Rookie difficulty. You can change keyboard and mouse bindings in Customize Controls. Practice one skill at a time, then try a full match or your pro career.',null]
 ];
