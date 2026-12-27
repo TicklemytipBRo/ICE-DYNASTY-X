@@ -458,7 +458,7 @@ body.mobileBuild .mobileMoreTools{display:grid;grid-template-columns:1fr 1fr;gap
 .editionAttributes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:14px 0}
 .editionAttributes div{background:#142438;border:1px solid #34536d;padding:7px 3px;text-align:center;border-radius:7px}
 .editionAttributes small{font-size:10px;color:#b0c5d9;display:block}
-.editionAttributes b{display:block;font-size:18px}
+.editionAttributes b{display:block;font-size:18px}.editionTraits{margin-top:14px;font-size:12px;color:#eddbac}.editionTraits b{display:block;color:#fff;text-transform:uppercase;letter-spacing:.08em;font-size:10px}.editionTraits p{margin:5px 0 12px;line-height:1.55}
 @media(max-width:600px){.specialBioContent{grid-template-columns:1fr;gap:4px}.specialBioArtwork{width:min(64%,210px);margin:auto}.specialBioDialog{padding:14px}.specialBioCopy{padding:7px 0}.specialEditionGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.editionCaption{flex-wrap:wrap}.editionCaption small{font-size:9px}.editionCaption b{font-size:11px}.editionBioButton{padding:5px 7px}}
 </style>
 <link rel="stylesheet" href="assets/arcade-theme.css?v=fresh-run-7">
@@ -466,8 +466,30 @@ body.mobileBuild .mobileMoreTools{display:grid;grid-template-columns:1fr 1fr;gap
 <link rel="stylesheet" href="assets/dynasty-hub.css?v=1">
 <link rel="stylesheet" href="assets/music-dock.css?v=1">
 <link rel="stylesheet" href="assets/dynasty-x.css">
+<link rel="preload" as="image" href="assets/studio/lazy-gpt-studios.webp">
+<style id="studioIntroStyles">
+#studioIntro{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#000;color:white;isolation:isolate;overflow:hidden}
+#studioIntro[hidden]{display:none!important}
+#studioMark{position:relative;width:min(76vw,76vh,650px);width:min(76vw,76dvh,650px);aspect-ratio:1;display:grid;place-items:center;opacity:0}
+#studioMark img{width:100%;height:100%;object-fit:contain;grid-area:1/1}
+#studioFallback{grid-area:1/1;text-align:center;font:bold clamp(24px,5vw,56px) Arial,sans-serif;letter-spacing:.12em;color:white}
+#studioFallback small{display:block;letter-spacing:.42em;font-size:.4em;margin-top:.7em}
+#studioIntro.studio-playing #studioMark{animation:studioLogo 6.8s ease-in-out both}
+#studioIntro.studio-exit{animation:studioMenu 1.8s ease-in-out forwards;pointer-events:none}
+#studioSkip{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));right:max(26px,env(safe-area-inset-right));background:transparent!important;border:1px solid #ffffff37!important;padding:10px 17px!important;border-radius:4px!important;font:600 11px Arial,sans-serif!important;letter-spacing:.12em;color:#ccc;cursor:pointer;transition:color .2s,border-color .2s}
+#studioSkip:hover,#studioSkip:focus-visible{color:white;border-color:white!important}#studioIntro.studio-exit #studioMark,#studioIntro.studio-exit #studioSkip{display:none}#studioIntro.studio-reduced.studio-exit{animation-duration:.15s}
+@keyframes studioLogo{0%{opacity:0;transform:scale(.984)}36.75%{opacity:1;transform:scale(1)}63.25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.014)}}
+@keyframes studioMenu{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#studioIntro.studio-playing #studioMark{animation:none;opacity:1}#studioIntro.studio-exit{animation-duration:.15s}}
+</style>
 </head>
 <body>
+<div id="studioIntro" role="dialog" aria-modal="true" aria-label="Lazy GPT Studios intro">
+  <div id="studioMark"><img id="studioLogo" src="assets/studio/lazy-gpt-studios.webp" alt="Lazy GPT Studios" fetchpriority="high" width="1254" height="1254"><div id="studioFallback" hidden>LAZY GPT<small>STUDIOS</small></div></div>
+  <button type="button" id="studioSkip" aria-label="Skip studio intro">SKIP INTRO · ESC</button>
+</div>
+<noscript><style>#studioIntro{display:none!important}</style></noscript>
+
 <div id="startScreen" class="startScreen show" aria-label="Ice Dynasty start screen">
   <div class="bootIce"></div><div class="bootGlow bootGlowA"></div><div class="bootGlow bootGlowB"></div>
   <div class="startHud topLeft">ICE DYNASTY X</div><div class="startHud topRight" id="startSaveLabel">LOCAL FRANCHISE SAVE</div>
@@ -631,7 +653,10 @@ const PLAYERS=Array.isArray(window.NHL_ROSTER_SNAPSHOT)&&window.NHL_ROSTER_SNAPS
  window.NHL_ROSTER_SNAPSHOT.map(row=>{const [id,name,team,pos,birthDate,headshot,gp,g,a,pts,savePct,wins,number]=row;return {id,name,team,pos,birthDate,headshot,age:rosterAge(birthDate),gp,g,a,pts,savePct,wins,number,ovr:rosterRating(row),rosterDate:ROSTER_DATE}}):LEGACY_PLAYERS;
 const SPECIAL_CARD_EDITIONS=[
  {editionId:'mcdavid-ice-special',playerId:8478402,title:'Special Card',theme:'ice',art:'assets/cards/mcdavid-special.webp',goalVideo:'assets/videos/mcdavid-goal.mp4',headline:'The Icebreaker',bio:'The rink opens up when number 97 gets the puck. This electric edition celebrates McDavid’s explosive acceleration, effortless puck control and ability to find passing lanes before defenders can react. An elite rush creator who can turn a single stride into a scoring chance.',attributes:{SKT:99,SHT:99,HND:99,CHK:95,DEF:96},label:'Edmonton Oilers • C / Playmaker'},
- {editionId:'bouchard-bomb',playerId:8480803,title:'The Bouch Bomb',theme:'ice',art:'assets/cards/bouchard-bomb.webp',goalVideo:'assets/videos/bouchard-goal-v2.mp4',goalDuration:9.2,ovr:100,overlay:false,chemistry:100,headline:'The Bouch Bomb',bio:'The blue line is his launchpad. This collector edition celebrates Bouchard’s booming point shot, composed puck movement and instinct for creating openings on the power play. From the first outlet pass to a late-game blast through traffic, number 2 turns defense into offense.',attributes:{SKT:94,SHT:93,HND:96,CHK:92,DEF:98},label:'Edmonton Oilers • RD / Offensive defenseman'},
+ {editionId:'gretzky-great-one',playerId:8447400,base:{id:8447400,name:'Wayne Gretzky',team:'EDM',pos:'C',number:99,age:null,g:0,a:0,pts:0,headshot:'rink/assets/wayne-gretzky.jpg'},title:'The Great One',theme:'gold',art:'assets/cards/gretzky-great-one.webp',ovr:101,overlay:false,chemistry:100,headline:'Beyond the Century',bio:'The Great One returns in an Oilers-era legend edition, the first card to break the 100 OVR barrier. An exceptional creator with anticipation, vision and precision passing, he turns open ice into a scoring opportunity. This fantasy collector card celebrates four Stanley Cup championships and nine Hart trophies; he is not part of the current NHL roster.',attributes:{SKT:99,SHT:99,HND:99,CHK:90,DEF:90},synergies:['Distributor','Puck Control','Elite Skating','Magnetic','Playmaker'],abilities:['Make It Snappy','Fast Thoughts','Elite Edge','Workhorse'],label:'Edmonton Oilers • C / Playmaker • Historic legend'},
+ {editionId:'bedard-franchise-center',playerId:8484144,title:'Franchise Center',theme:'gold',art:'assets/cards/bedard-franchise-center.webp',ovr:100,overlay:false,chemistry:100,headline:'Chicago’s Next Chapter',bio:'This collector edition celebrates Bedard’s elusive hands, deceptive release and creative attacking instincts. A young franchise center who can create space, turn a difficult pass into a chance and finish from unexpected angles.',attributes:{SKT:99,SHT:98,HND:99,CHK:94,DEF:95},synergies:['Two-Way Forward','Puck Control','Speed Boost','Magnetic','Clutch Performer'],abilities:['Make It Snappy','Quick Draw','Elite Edge','Workhorse'],label:'Chicago Blackhawks • C / Playmaker'},
+ {editionId:'celebrini-franchise-center',playerId:8484801,title:'Franchise Center',theme:'gold',art:'assets/cards/celebrini-franchise-center.webp',ovr:100,overlay:false,chemistry:100,headline:'A New Wave',bio:'This Sharks collector edition celebrates Celebrini’s two-way instincts, energetic stride and composure in traffic. A young franchise center who can win puck battles, connect teammates and turn a defensive stop into a dangerous rush.',attributes:{SKT:99,SHT:98,HND:99,CHK:94,DEF:95},synergies:['Two-Way Forward','Puck Control','Speed Boost','Magnetic','Clutch Performer'],abilities:['Make It Snappy','Quick Draw','Elite Edge','Workhorse'],label:'San Jose Sharks • C / Power forward'},
+ {editionId:'bouchard-bomb',playerId:8480803,title:'The Bouch Bomb',theme:'gold',art:'assets/cards/bouchard-bomb.webp?v=2',goalVideo:'assets/videos/bouchard-goal-v2.mp4',goalDuration:9.2,ovr:100,overlay:false,chemistry:100,headline:'The Bouch Bomb',bio:'The blue line is his launchpad. This collector edition celebrates Bouchard’s booming point shot, composed puck movement and instinct for creating openings on the power play. From the first outlet pass to a late-game blast through traffic, number 2 turns defense into offense.',attributes:{SKT:99,SHT:97,HND:99,CHK:96,DEF:99},synergies:['Shutdown','Puck Tracker','Magnetic','Bomber','Dynamic Point'],abilities:['Pinpoint Pass','Quick Transitions','Last Stand'],label:'Edmonton Oilers • RD / Offensive defenseman'},
  {editionId:'draisaitl-germany-totw',playerId:8477934,title:'Team of the Week',theme:'gold',art:'assets/cards/draisaitl-germany-totw.webp',headline:'The German Finisher',bio:'A tribute to Draisaitl’s dangerous scoring touch and German hockey heritage. A powerful center with patient puck protection, intelligent distribution and a lethal finishing instinct. This edition is built for the player who creates a chance from nothing and makes the final shot count.',attributes:{SKT:95,SHT:96,HND:95,CHK:94,DEF:93},label:'Germany special artwork • Edmonton Oilers • C'},
  {editionId:'crosby-special',playerId:8471675,title:'Special Card',theme:'gold',art:'assets/cards/crosby-special.webp',ovr:96,overlay:false,headline:'The Captain',bio:'The captain who makes every shift matter. Crosby’s collector edition celebrates his relentless puck protection, clever positioning and ability to create chances in tight spaces. His all-around game makes him a dependable center on any line, whether setting up a teammate or finishing the play himself.',attributes:{SKT:96,SHT:95,HND:96,CHK:92,DEF:95},label:'Pittsburgh Penguins • C / Two-way playmaker'},
  {editionId:'random-guy',playerId:null,base:{name:'Random Guy',team:'NONE',pos:'C',id:null,ovr:0,age:null,g:0,a:0,pts:0},title:'Random Guy',theme:'mono',art:'assets/cards/random-guy.webp',ovr:0,overlay:false,chemistry:0,headline:'The Accidental Call-Up',bio:'Nobody knows how he got a contract. He has no team, no scouting report, no chemistry and absolutely no idea what he is doing out there. A legendary novelty collectible for the brave manager who puts comedy ahead of the scoreboard.',attributes:{SKT:0,SHT:0,HND:0,CHK:0,DEF:0},label:'No team • C / Novelty card'},
@@ -657,12 +682,12 @@ function specialEditionCard(p,e,showStatus=false){
  const owned=state.collection.some(c=>c.editionId===e.editionId);
  return `<div class="card special editionCard edition-${e.theme}"><button class="editionArtButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="View ${p.name} ${e.title} biography">${specialEditionArt(e)}</button><div class="editionCaption"><div><b>${p.name}</b><small>${e.title} • ${p.ovr} OVR${showStatus?(owned?' • Owned':' • Elite Pack exclusive'):''}</small></div><button class="editionBioButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="Read ${p.name} special biography">BIO</button></div></div>`;
 }
-function renderSpecialEditions(){const info=document.getElementById('rosterSnapshotInfo');if(info)info.textContent=PLAYERS.length+' NHL players • '+GOALTENDERS.length+' goalies • '+new Set(PLAYERS.map(p=>p.team)).size+' teams • '+(PLAYERS===LEGACY_PLAYERS?'Backup player pool':'Roster snapshot: Dec 21, 2026 • Custom game OVRs');const el=document.getElementById('specialEditionShowcase');if(el)el.innerHTML=SPECIAL_CARD_EDITIONS.map(e=>specialEditionCard(makeSpecialEdition(e),e,true)).join('');const count=document.getElementById('goaliePoolCount'),pool=document.getElementById('goaliePool');if(count)count.textContent='('+GOALTENDERS.length+')';if(pool&&!pool.hasChildNodes())pool.innerHTML=[...GOALTENDERS].sort((a,b)=>a.team.localeCompare(b.team)||b.ovr-a.ovr).map(p=>`<div><b>${p.name}</b><small>${p.team} · ${p.ovr} OVR</small></div>`).join('');}
+function renderSpecialEditions(){const info=document.getElementById('rosterSnapshotInfo');if(info)info.textContent=PLAYERS.length+' NHL players • '+GOALTENDERS.length+' goalies • '+new Set(PLAYERS.map(p=>p.team)).size+' teams • '+(PLAYERS===LEGACY_PLAYERS?'Backup player pool':'Roster snapshot: Dec 21, 2026 • Custom game OVRs');const el=document.getElementById('specialEditionShowcase');if(el)el.innerHTML=[...SPECIAL_CARD_EDITIONS].sort((a,b)=>(b.ovr??100)-(a.ovr??100)).map(e=>specialEditionCard(makeSpecialEdition(e),e,true)).join('');const count=document.getElementById('goaliePoolCount'),pool=document.getElementById('goaliePool');if(count)count.textContent='('+GOALTENDERS.length+')';if(pool&&!pool.hasChildNodes())pool.innerHTML=[...GOALTENDERS].sort((a,b)=>a.team.localeCompare(b.team)||b.ovr-a.ovr).map(p=>`<div><b>${p.name}</b><small>${p.team} · ${p.ovr} OVR</small></div>`).join('');}
 function openSpecialBio(id){
  const e=SPECIAL_CARD_EDITIONS.find(x=>x.editionId===id);if(!e)return;
  const p=makeSpecialEdition(e),dialog=document.getElementById('specialBioDialog'),content=document.getElementById('specialBioContent');
  if(!dialog||!content)return;
- content.innerHTML=`<div class="specialBioArtwork">${specialEditionArt(e)}</div><div class="specialBioCopy"><div class="small editionKicker">${e.title} • ${p.ovr} OVR</div><h2 id="specialBioTitle">${p.name}</h2><p class="sub">${e.label}</p><h3>${e.headline}</h3><p>${e.bio}</p><div class="editionAttributes">${Object.entries(e.attributes).map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div><p class="sub">${p.ovr} OVR collector edition • Elite Pack exclusive.${e.chemistry!==undefined?` Card chemistry: ${e.chemistry}.`:''} Attributes shown are the printed art's ratings.</p><button class="btn secondary" type="button" onclick="closeSpecialBio()">Close</button></div>`;
+ content.innerHTML=`<div class="specialBioArtwork">${specialEditionArt(e)}</div><div class="specialBioCopy"><div class="small editionKicker">${e.title} • ${p.ovr} OVR</div><h2 id="specialBioTitle">${p.name}</h2><p class="sub">${e.label}</p><h3>${e.headline}</h3><p>${e.bio}</p><div class="editionAttributes">${Object.entries(e.attributes).map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>${e.synergies?`<div class="editionTraits"><b>Synergies</b><p>${e.synergies.join(" · ")}</p><b>Abilities</b><p>${e.abilities.join(" · ")}</p></div>`:''}<p class="sub">${p.ovr} OVR collector edition • Elite Pack exclusive.${e.chemistry!==undefined?` Card chemistry: ${e.chemistry}.`:''} Attributes shown are the printed art's ratings.</p><button class="btn secondary" type="button" onclick="closeSpecialBio()">Close</button></div>`;
  if(!dialog.open)dialog.showModal();
 }
 function closeSpecialBio(){document.getElementById('specialBioDialog')?.close()}
@@ -1394,7 +1419,7 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 </script>
 
 
-<script src="assets/pack-cinematics.js?v=5"></script>
+<script src="assets/pack-cinematics.js?v=6"></script>
 <script src="assets/dynasty-hub.js?v=1"></script>
 <script src="assets/music-dock.js?v=1"></script>
 <script id="mobileEditionScript">
@@ -1611,5 +1636,6 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 
 
 <script src="assets/dynasty-x.js"></script>
+<script src="assets/studio-intro.js?v=1"></script>
 </body>
 </html>

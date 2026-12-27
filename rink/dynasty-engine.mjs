@@ -1,7 +1,7 @@
 // The card rating is a gameplay attribute, not merely cosmetic. This module
 // remains independent from the DOM so it can be exercised by Node tests.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const cardFactor=(ovr)=>1+clamp((Number.isFinite(ovr)?ovr:82)-82,-82,18)*.008;
+export const cardFactor=(ovr)=>1+clamp((Number.isFinite(ovr)?ovr:82)-82,-82,19)*.008;
 export const normalizePosition=p=>({LW:'L',RW:'R',LD:'D',RD:'D'}[p]||p);
 export function cardRoster(cards,officialPlayers=[]){
  const byId=new Map(officialPlayers.map(p=>[p.id,p])),seen=new Set();
@@ -10,7 +10,7 @@ export function cardRoster(cards,officialPlayers=[]){
   let id=Number(p.id);if(!Number.isFinite(id)||id<=0||seen.has(id))id=-1000-i;seen.add(id);
   return {...base,id,name:String(p.name),lastName:String(p.name).split(' ').at(-1),
    number:p.number??base.number??(i+1),position:normalizePosition(p.pos),hand:base.hand||'L',
-   height:base.height||185,weight:base.weight||90,ovr:clamp(Number(p.ovr)||0,0,100),
+   height:base.height||185,weight:base.weight||90,ovr:clamp(Number(p.ovr)||0,0,101),
    cardSlot:p.slot,reserve:!!p.reserve,cardId:p._cid??null,edition:p.editionId??null};
  });
 }

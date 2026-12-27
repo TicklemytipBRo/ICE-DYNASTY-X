@@ -9,6 +9,8 @@ python -m http.server 8000
 ```
 Open http://localhost:8000. No npm dependencies or compilation required. Desktop Chrome/Edge with GPU acceleration is recommended. The game is not a licensed NHL product.
 
+The Lazy GPT Studios introduction fades in, holds, fades to black, then fades into the main menu. Press Esc or Skip Intro to advance. The collector pool includes a historic 101 OVR Wayne Gretzky legend plus 100 OVR Bedard, Celebrini, and refreshed Bouchard artwork. The existing per-card Elite Pack collector odds remain 45%.
+
 Start a fresh run every time, beginning with 20 cards rated at most 80 OVR. Build a team through packs, chemistry, auction house, draft, career and season modes. Choose **PLAY 3D NOW** on the splash screen or **PLAY 3D MATCH** in the franchise hub. Your collected roster is copied to the 3D engine; empty or injured slots use reserve cards at 80 OVR or below. Win or lose, only a completed three-period regular-season game is sent back to your franchise. It advances all 32 clubs' standings and records actual goal, save, pass, check and penalty events; the other 15 matches are simulated. The existing playoff and Be a Pro systems remain simulated. The independent NHL-62-style quick match, drills and career can be accessed at `rink/index.html`.
 
 ### Arena controls

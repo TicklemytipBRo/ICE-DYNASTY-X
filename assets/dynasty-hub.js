@@ -65,7 +65,7 @@ function note(msg){d().market.report.unshift(msg);d().market.report=d().market.r
 function refresh(){save();if($('dynasty')?.classList.contains('active'))render();}
 function go(tab){page=tab;render();}
 const market=d0=>d0.market;
-function value(p){if(p.ovr===0)return 70;const rating=lim(p.ovr,60,100);let v=Math.round(120+Math.pow(Math.max(0,rating-66),2.15)*1.3);if(p.editionId)v=Math.round(v*1.6);if(p.earnedEdition)v=Math.round(v*1.27);return Math.max(90,v);}
+function value(p){if(p.ovr===0)return 70;const rating=lim(p.ovr,60,101);let v=Math.round(120+Math.pow(Math.max(0,rating-66),2.15)*1.3);if(p.editionId)v=Math.round(v*1.6);if(p.earnedEdition)v=Math.round(v*1.27);return Math.max(90,v);}
 function genListings(){
  const m=market(d());const candidates=PLAYERS.filter(p=>!retired(p)&&!state.collection.some(x=>ck(x)===ck(p)));
  const groups=['C','LW','RW','D','G'];const chosen=new Set();let rows=[];

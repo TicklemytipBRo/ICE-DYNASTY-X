@@ -18,3 +18,8 @@ test('actual match event mapper records score, goalie, player and elapsed time',
 test('mouse-controlled possession changes real puck location not just visuals',()=>{
  const g=new EliteGame();g.start({periodLength:60},null);g.mode='play';const p=g.players[0];p.x=0;p.z=0;p.fx=1;p.fz=0;g.puck.owner=0;g.selected=0;g.lastInput={mouseStick:true,stickX:1,stickReach:1};g.updatePuck(1/120);assert(g.puck.z>1);assert(g.puck.x>2);g.lastInput.stickX=-1;g.updatePuck(1/120);assert(g.puck.z< -1);
 });
+
+test('historic 101 OVR cards retain their rating and get a distinct game advantage',()=>{
+  const [g]=cardRoster([{id:8447400,name:'Wayne Gretzky',pos:'C',number:99,ovr:101,editionId:'gretzky-great-one'}],[]);
+  assert.equal(g.ovr,101);assert.equal(g.number,99);assert.equal(g.edition,'gretzky-great-one');assert(cardFactor(101)>cardFactor(100));assert.equal(cardFactor(102),cardFactor(101));
+});

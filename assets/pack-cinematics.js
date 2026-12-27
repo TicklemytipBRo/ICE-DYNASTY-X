@@ -39,7 +39,7 @@
  function arena(perfect=false){return '<div class="cineArena" aria-hidden="true"><div class="cineTunnel"></div><div class="cineBeam beamLeft"></div><div class="cineBeam beamRight"></div><div class="cineBeam beamRear"></div><div class="cineTrack"></div><div class="cineHalo halo1"></div><div class="cineHalo halo2"></div><div class="cineHalo halo3"></div><div class="cineRink"></div><div class="cineParticles">'+particles(perfect?42:24,perfect)+'</div><div class="cineVignette"></div></div>';}
  function paintProgress(revealed,active=-1){
   $('cineProgress').innerHTML=current.items.map((item,i)=>{
-   const cls=i<revealed?' is-complete'+(item.p.ovr===100?' is-perfect':''):i===active?' is-current':'';
+   const cls=i<revealed?' is-complete'+(item.p.ovr>=100?' is-perfect':''):i===active?' is-current':'';
    return '<span class="cinePip'+cls+'" aria-label="'+(i<revealed?'Revealed '+(i+1):'Card '+(i+1))+'">'+(i<revealed?'✓':i+1)+'</span>';
   }).join('');
  }
@@ -57,7 +57,7 @@
   const stage=$('packStage'),p=item.p,ticket=sequence;
   stage.className='cinemaStage cineMcDavid'+(e.editionId==='bouchard-bomb'?' cineBouchard':'');
   const duplicate=item.duplicate?'<span class="cineDuplicate">DUPLICATE · +1 COIN</span>':'<span class="cineNew">ADDED TO COLLECTION</span>';
-  stage.innerHTML='<div class="mcGoalVideoLayer"><video class="mcGoalVideo" playsinline preload="auto" aria-label="'+esc(p.name)+' collector highlight"></video></div><div class="mcGoalVeil" aria-hidden="true"></div><div class="mcGoalBadge"><i></i><span>'+esc((e.headline||e.title).toUpperCase())+'</span></div><div class="mcGoalReveal"><div class="mcGoalRing" aria-hidden="true"></div><div class="mcGoalCard"><div class="mcGoalArt">'+specialEditionArt(e).replace('loading="lazy"','loading="eager"')+'</div></div><div class="mcGoalCaption"><strong>'+esc(p.name)+'</strong><span>100 OVR · COLLECTOR EDITION</span>'+duplicate+'</div></div>';
+  stage.innerHTML='<div class="mcGoalVideoLayer"><video class="mcGoalVideo" playsinline preload="auto" aria-label="'+esc(p.name)+' collector highlight"></video></div><div class="mcGoalVeil" aria-hidden="true"></div><div class="mcGoalBadge"><i></i><span>'+esc((e.headline||e.title).toUpperCase())+'</span></div><div class="mcGoalReveal"><div class="mcGoalRing" aria-hidden="true"></div><div class="mcGoalCard"><div class="mcGoalArt">'+specialEditionArt(e).replace('loading="lazy"','loading="eager"')+'</div></div><div class="mcGoalCaption"><strong>'+esc(p.name)+'</strong><span>'+p.ovr+' OVR · COLLECTOR EDITION</span>'+duplicate+'</div></div>';
   const video=stage.querySelector('.mcGoalVideo');
   if(!video){revealOne(index,true);return;}
   activeGoalVideo=video;
@@ -93,7 +93,7 @@
  function revealOne(index,skipGoalVideo=false){
   if(!current)return;
   if(index>=current.items.length){finish();return}
-  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr===100,special=!!p.special||p.ovr>=94;
+  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100,special=!!p.special||p.ovr>=94;
   const theme=e&&THEMES[e.theme]||[TEAMCOLORS[p.team]||current.pack.accent,current.pack.secondary];
   const stage=$('packStage');
   colors(perfect?(theme[0]||'#ffda82'):special?current.pack.accent:'#8bd9ff',perfect?theme[1]:current.pack.secondary);
@@ -101,16 +101,16 @@
   $('cineCounter').textContent='Card '+(index+1)+' of '+current.items.length;
   paintProgress(index,index);
   if(!skipGoalVideo&&perfect&&e?.goalVideo){goalHighlight(index,item,e);return;}
-  const grade=perfect?'100 OVR COLLECTOR':e?'COLLECTOR EDITION':p.ovr>=94?'ELITE PLAYER':p.ovr>=88?'RARE PLAYER':'PLAYER CARD';
+  const grade=perfect?p.ovr+' OVR COLLECTOR':e?'COLLECTOR EDITION':p.ovr>=94?'ELITE PLAYER':p.ovr>=88?'RARE PLAYER':'PLAYER CARD';
   const club=FULL_TEAM_NAMES[p.team]||p.team||'No team', title=e?.title||rarity(p);
   const logo=p.team&&TEAMCOLORS[p.team]?'<img class="cineClubLogo" src="https://assets.nhle.com/logos/nhl/svg/'+esc(p.team)+'_light.svg" alt="" onerror="this.hidden=true">':'';
   const cardVisual=e?'<div class="cineArt">'+specialEditionArt(e)+'</div>':'<div class="cineNormalCard">'+card(p)+'</div>';
   const duplicate=item.duplicate?'<span class="cineDuplicate">DUPLICATE · +1 COIN</span>':'<span class="cineNew">ADDED TO COLLECTION</span>';
-  stage.innerHTML=arena(perfect)+(perfect?'<div class="cinePerfectBack" aria-hidden="true">100</div><div class="cinePerfectBanner"><i></i> THE CENTURY CLUB <i></i></div>':'<div class="cineTierBanner">'+grade+'</div>')+
+  stage.innerHTML=arena(perfect)+(perfect?'<div class="cinePerfectBack" aria-hidden="true">'+p.ovr+'</div><div class="cinePerfectBanner"><i></i> '+(p.ovr>100?'BEYOND THE CENTURY':'THE CENTURY CLUB')+' <i></i></div>':'<div class="cineTierBanner">'+grade+'</div>')+
    '<div class="cinePresentation"><div class="cinePlayerInfo"><div class="cineTeamLine">'+logo+'<span>'+esc(club)+' · '+esc(p.pos)+'</span></div><div class="cineRating"><b>'+p.ovr+'</b><span>OVR</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(title)+'</p>'+duplicate+'</div><div class="cineCardFrame">'+cardVisual+'<div class="cineCardFloor"></div></div></div>'+
-   (perfect?'<div class="cinePerfectFooter"><span>100 OVERALL</span><i></i><span>COLLECTOR EDITION</span></div>':'');
+   (perfect?'<div class="cinePerfectFooter"><span>'+p.ovr+' OVERALL</span><i></i><span>COLLECTOR EDITION</span></div>':'');
   if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
-  const duration=perfect?4350:special?1900:1350;
+  const duration=p.ovr>100?5750:perfect?4350:special?1900:1350;
   later(()=>{paintProgress(index+1);revealOne(index+1)},duration);
  }
  function finish(){
@@ -120,7 +120,7 @@
   $('packStage').classList.add('hidden');$('cineProgress').classList.add('hidden');$('packSkip').classList.add('hidden');$('cineResults').classList.remove('hidden');
   $('cineCounter').textContent=items.length+' cards revealed';
   $('cineBest').innerHTML='<span>BEST PULL</span><strong>'+Math.max(...items.map(x=>x.p.ovr))+' OVR</strong>';
-  $('reveal').innerHTML=items.map(({p,duplicate},i)=>'<div class="cineResultCard'+(p.ovr===100?' perfectResult':'')+'" style="--resultDelay:'+Math.min(i*.055,.22)+'s">'+(duplicate?'<div class="duplicateWrap">'+card(p)+'<div class="duplicateStamp">DUPLICATE · +1 COIN</div></div>':card(p))+'</div>').join('');
+  $('reveal').innerHTML=items.map(({p,duplicate},i)=>'<div class="cineResultCard'+(p.ovr>=100?' perfectResult':'')+'" style="--resultDelay:'+Math.min(i*.055,.22)+'s">'+(duplicate?'<div class="duplicateWrap">'+card(p)+'<div class="duplicateStamp">DUPLICATE · +1 COIN</div></div>':card(p))+'</div>').join('');
   $('cineSummary').innerHTML='<span><b>'+meta.uniqueCount+'</b> new cards</span><span><b>'+meta.duplicateCount+'</b> duplicates discarded</span><span><b>+'+meta.duplicateCount+'</b> coins</span>';
   colors(pack.accent,pack.secondary);
   $('packContinue').focus({preventScroll:true});
