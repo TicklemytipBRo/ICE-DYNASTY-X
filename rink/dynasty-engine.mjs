@@ -17,10 +17,22 @@ export function cardRoster(cards,officialPlayers=[]){
 export function cameraInput(x,z,yaw){
  return {x:-z*Math.cos(yaw)-x*Math.sin(yaw),z:-z*Math.sin(yaw)+x*Math.cos(yaw)};
 }
-export function bladePosition(p,side=0,reach=0){
+export function bladePosition(p,side=0,reach=0,lift=0){
  const n=Math.hypot(p.fx,p.fz)||1,fx=p.fx/n,fz=p.fz/n;
- const forward=1.95+clamp(reach,-1,1)*.5,lateral=clamp(side,-1,1)*1.55;
- return {x:p.x+fx*forward-fz*lateral,z:p.z+fz*forward+fx*lateral};
+ const forward=1.95+clamp(reach,-1,1)*(p.goalie?.78:1.18),lateral=clamp(side,-1,1)*(p.goalie?2.65:2.24);
+ const y=.25+clamp(lift,0,1)*(p.goalie?.8:1.03);
+ return {x:p.x+fx*forward-fz*lateral,z:p.z+fz*forward+fx*lateral,y};
+}
+export function goalieEquipment(p,side=0,reach=0,lift=0){
+ const n=Math.hypot(p.fx,p.fz)||1,fx=p.fx/n,fz=p.fz/n;
+ const f=1.1+Math.max(0,reach)*.65,low=p.butterfly?.55:0;
+ const at=(l,y)=>({x:p.x+fx*f-fz*l,z:p.z+fz*f+fx*l,y});
+ return {blade:bladePosition(p,side,reach,lift),glove:at(-1.24+Math.min(0,side)*1.35,1.65+Math.max(0,reach)*1.35-low),blocker:at(1.15+Math.max(0,side)*1.3,1.55+Math.max(0,reach)*1.15-low)};
+}
+export function sweptDistance(a,b,target){
+ const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,len2=dx*dx+dz*dz+dy*dy;
+ const t=len2?clamp(((target.x-a.x)*dx+(target.z-a.z)*dz+(target.y-a.y)*dy)/len2,0,1):0;
+ return Math.hypot(a.x+dx*t-target.x,a.z+dz*t-target.z,a.y+dy*t-target.y);
 }
 export function mapMatchEvent(e,game,previous){
  const t=Number(e.team);if(![0,1].includes(t))return null;

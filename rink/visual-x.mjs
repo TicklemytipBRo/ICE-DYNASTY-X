@@ -143,7 +143,7 @@ export function buildViewmodel(view){
 }
 export function updateViewmodel(view,active,p){
  const m=view.fpModel;m.root.visible=!!active;if(!active||!p)return;const side=view.stickX||0,reach=view.stickReach||0;
- m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;
+ m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;const manual=!!view.game.lastInput?.mouseStick;m.stick.visible=!manual;m.goalieStick.visible=!manual;m.glove.visible=!manual;
  m.root.position.y=Math.sin((p.skate||0)*2.05)*.018*Math.min(1,Math.hypot(p.vx,p.vz)/14);
  const power=view.game.charge||0;
  m.stick.rotation.y=side*.34;m.stick.rotation.x=-reach*.13-power*.16;m.stick.position.x=side*.30;

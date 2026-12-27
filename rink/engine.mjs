@@ -1,4 +1,4 @@
-import {cardFactor,bladePosition} from './dynasty-engine.mjs';
+import {cardFactor,bladePosition,goalieEquipment,sweptDistance} from './dynasty-engine.mjs?v=skill-1';
 import { TEAMS } from './teams.mjs?v=booth-8';
 export { TEAMS };
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -68,7 +68,8 @@ export class HockeyGame {
     const dir=player.team===0?1:-1;
     const spread=this.settings.difficulty==='rookie'?.4:.75;
     const targetZ=aimZ??clamp(-player.z*.17+(this.random()-.5)*spread*2,-3.9,3.9);
-    const n=norm(51.5*dir-player.x,targetZ-player.z);
+    const origin=this.puck.owner===player.id&&player.id===this.selected&&this.lastInput?.mouseStick?bladePosition(player,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):player;
+    const n=norm(51.5*dir-origin.x,targetZ-origin.z);
     this.release(player,n.x*(39+power*43),n.z*(39+power*43),.3+power*2.2);
     this.puck.shot=true;this.stats.shots[player.team]++;player.action=.28;
     this.puck.vx*=cardFactor(player.ovr);this.puck.vz*=cardFactor(player.ovr);this.emit('shot',{team:player.team,power,player:player.id,playerName:player.name});this.charge=0;return true;
@@ -85,15 +86,26 @@ export class HockeyGame {
       score+=Math.min(openness,15)*.35;if(score>bestScore){best=mate;bestScore=score;}
     }
     if(!best)return false;
-    const travel=distance(player,best)/40;const target={x:best.x+best.vx*travel*.7,z:best.z+best.vz*travel*.7};
-    const n=norm(target.x-player.x,target.z-player.z);
-    this.release(player,n.x*42,n.z*42,0);this.puck.passTarget=best.id;
+    const speed=input.mouseGesture?32+clamp(input.power??.6,0,1)*18:42;const travel=distance(player,best)/speed;const target={x:best.x+best.vx*travel*.7,z:best.z+best.vz*travel*.7};
+    const origin=this.puck.owner===player.id&&player.id===this.selected&&this.lastInput?.mouseStick?bladePosition(player,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):player;
+    const n=norm(target.x-origin.x,target.z-origin.z);
+    this.release(player,n.x*speed,n.z*speed,input.mouseGesture?clamp(input.lift??0,0,1)*3.5:0);this.puck.passTarget=best.id;
     if(player.team===0&&this.settings.playerMode!=='goalie'){this.selected=best.id;this.charge=0;}player.action=.2;
     this.emit('pass',{team:player.team,player:player.id,playerName:player.name,target:this.puck.passTarget,targetName:this.players[this.puck.passTarget]?.name});return true;
   }
   release(player,vx,vz,vy=0){
-    const n=norm(vx,vz);Object.assign(this.puck,{owner:null,x:player.x+n.x*2.25,z:player.z+n.z*2.25,y:.26,vx:vx+player.vx*.15,vz:vz+player.vz*.15,vy,lock:.19,lastOwner:player.id,lastTeam:player.team,shot:false,passTarget:null});
+    const n=norm(vx,vz),manual=this.puck.owner===player.id&&player.id===this.selected&&this.lastInput?.mouseStick,blade=manual?bladePosition(player,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):null;Object.assign(this.puck,{owner:null,x:blade?blade.x+n.x*.24:player.x+n.x*2.25,z:blade?blade.z+n.z*.24:player.z+n.z*2.25,y:blade?.y??.26,vx:vx+player.vx*.15,vz:vz+player.vz*.15,vy,lock:.19,lastOwner:player.id,lastTeam:player.team,shot:false,passTarget:null});
     player.cooldown=.35;
+  }
+  stickPoke(player=this.players[this.selected]) {
+    if(this.mode!=='play'||!player||player.stun>0||player.cooldown>0)return false;
+    const k=this.puck,input=this.lastInput||{},b=bladePosition(player,input.stickX,input.stickReach,input.stickLift);
+    if(Math.hypot(k.x-b.x,k.z-b.z)>1.4||Math.abs(k.y-b.y)>1)return false;
+    const owner=this.players[k.owner];if(owner?.team===player.team)return false;
+    const d=norm(k.x-player.x,k.z-player.z);
+    if(owner)this.release(owner,d.x*16,d.z*16,.15);
+    else Object.assign(k,{vx:d.x*18,vz:d.z*18,vy:.1,lastOwner:player.id,lastTeam:player.team,lock:.12,shot:false,passTarget:null});
+    player.cooldown=.42;player.action=.25;this.emit('poke',{team:player.team,player:player.id,playerName:player.name});return true;
   }
   check(player=this.players[this.selected]) {
     if(this.mode!=='play'||player.cooldown>0||player.stun>0)return false;
@@ -186,7 +198,7 @@ export class HockeyGame {
     if(action==='poke'){
       if(p.cooldown>0)return false;p.cooldown=.65;p.action=.35;
       const owner=k.owner===null?null:this.players[k.owner];
-      if(distance(p,k)<5.4&&k.y<1.3){if(owner)this.release(owner,22,(k.z-p.z)*5);else Object.assign(k,{vx:22,vz:(k.z-p.z)*5,lock:.2,lastOwner:p.id});this.emit('poke');return true;}return false;
+      if((this.lastInput?.mouseStick?Math.hypot(k.x-bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift).x,k.z-bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift).z)<1.6:distance(p,k)<5.4)&&k.y<1.5){if(owner)this.release(owner,22,(k.z-p.z)*5);else Object.assign(k,{vx:22,vz:(k.z-p.z)*5,lock:.2,lastOwner:p.id});this.emit('poke');return true;}return false;
     }
     if(action==='slideLeft'||action==='slideRight'){
       if(p.slide>0||this.stamina<.22)return false;p.slide=.4;p.vz=(action==='slideLeft'?-1:1)*26;this.stamina-=.22;p.butterfly=true;this.emit('slide');return true;
@@ -200,7 +212,7 @@ export class HockeyGame {
     }return false;
   }
   manualGoalie(p,dt,input){
-    p.butterfly=!!input.butterfly||p.slide>0;p.glove=Math.max(0,p.glove-dt);p.slide=Math.max(0,p.slide-dt);
+    p.butterfly=!!input.butterfly||p.slide>0||(input.mouseStick&&(input.stickReach??0)<-.58&&this.puck.owner!==p.id);p.glove=Math.max(0,p.glove-dt);p.slide=Math.max(0,p.slide-dt);
     let ax=-(input.z??0),az=input.x??0;
     if(input.recenter){ax=clamp((-49-p.x)*.65,-1,1);az=clamp(-p.z*.65,-1,1);}
     const speed=p.butterfly?5:10;
@@ -252,9 +264,9 @@ export class HockeyGame {
     const k=this.puck;
     if(k.owner!==null){
       const p=this.players[k.owner];const dir=p.team===0?1:-1;
-      const n=norm(p.fx||dir,p.fz);const manual=p.id===this.selected&&this.lastInput?.mouseStick;const blade=manual?bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach):{x:p.x+n.x*1.9,z:p.z+n.z*1.9};k.x=blade.x;k.z=blade.z;k.y=.25;k.vx=p.vx;k.vz=p.vz;k.vy=0;this.bounds(k,.24,.1);return;
+      const n=norm(p.fx||dir,p.fz);const manual=p.id===this.selected&&this.lastInput?.mouseStick;const blade=manual?bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):{x:p.x+n.x*1.9,z:p.z+n.z*1.9};k.x=blade.x;k.z=blade.z;k.y=blade.y??.25;k.vx=p.vx;k.vz=p.vz;k.vy=0;this.bounds(k,.24,.1);return;
     }
-    const oldX=k.x,oldZ=k.z;k.x+=k.vx*dt;k.z+=k.vz*dt;
+    const oldX=k.x,oldZ=k.z,oldY=k.y;k.x+=k.vx*dt;k.z+=k.vz*dt;
     k.y+=k.vy*dt;k.vy-=dt*12;if(k.y<.23){k.y=.23;k.vy=Math.abs(k.vy)>.65?-k.vy*.28:0;}
     const friction=Math.exp(-dt*.22);k.vx*=friction;k.vz*=friction;
     for(const goalie of this.players.filter(p=>p.active!==false&&p.goalie)){
@@ -266,12 +278,16 @@ export class HockeyGame {
       const manual=this.settings.playerMode==='goalie'&&goalie.team===0;
       const reach=(cardFactor(goalie.ovr)-1)*1.4+(manual&&this.settings.pro?(this.settings.pro.attributes.goalie-65)*.012:0)+(goalie.butterfly?2.55:goalie.glove>0?2.35:1.65)+(goalie.slide>0?.35:0);
       const saveHeight=goalie.butterfly?1.4:goalie.glove>0?4.1:2.85;
-      const mouseBlade=manual&&this.lastInput?.mouseStick?bladePosition(goalie,this.lastInput.stickX,this.lastInput.stickReach):null;
-      const stickSave=mouseBlade&&k.y<.65&&Math.hypot(cx-mouseBlade.x,cz-mouseBlade.z)<.95;
-      if(((Math.hypot(cx-goalie.x,cz-goalie.z)<reach&&k.y<saveHeight)||stickSave)&&k.lock<=0){
+      const input=this.lastInput||{},equipment=manual&&input.mouseStick?goalieEquipment(goalie,input.stickX,input.stickReach,input.stickLift):null;
+      const from={x:oldX,z:oldZ,y:oldY},to={x:k.x,z:k.z,y:k.y};
+      const stickSave=!!equipment&&sweptDistance(from,to,equipment.blade)<.95;
+      const gloveSave=!!equipment&&input.stickX<-.22&&input.stickReach>.18&&sweptDistance(from,to,equipment.glove)<.92;
+      const blockerSave=!!equipment&&input.stickX>.22&&sweptDistance(from,to,equipment.blocker)<.90;
+      const bodySave=Math.hypot(cx-goalie.x,cz-goalie.z)<reach&&k.y<saveHeight;
+      if((bodySave||stickSave||gloveSave||blockerSave)&&(k.lock<=0||k.lastOwner!==goalie.id)){
         const dir=goalie.team===0?1:-1;const shot=k.lastTeam!==goalie.team&&k.shot;
-        if(shot)this.stats.saves[goalie.team]++;goalie.action=.4;this.emit('save',{team:goalie.team,manual,shot,goalieName:goalie.name,player:goalie.id,shooterName:this.players[k.lastOwner]?.name});
-        if((goalie.glove>0&&k.y>1.1)||(Math.hypot(k.vx,k.vz)<23&&k.y>1.1)){Object.assign(k,{owner:goalie.id,vx:0,vz:0,vy:0,lock:.25,shot:false,lastTeam:goalie.team});goalie.holdTime=0;return;}
+        if(shot)this.stats.saves[goalie.team]++;goalie.action=.4;this.emit('save',{team:goalie.team,manual,shot,saveKind:gloveSave?'glove':blockerSave?'blocker':stickSave?'stick':goalie.butterfly?'butterfly':'body',goalieName:goalie.name,player:goalie.id,shooterName:this.players[k.lastOwner]?.name});
+        if(gloveSave||(stickSave&&!shot&&Math.hypot(k.vx,k.vz)<18)||(goalie.glove>0&&k.y>1.1)||(Math.hypot(k.vx,k.vz)<23&&k.y>1.1)){Object.assign(k,{owner:goalie.id,vx:0,vz:0,vy:0,lock:.25,shot:false,lastTeam:goalie.team});goalie.holdTime=0;return;}
         k.x=goalie.x+dir*2.8;k.z=goalie.z+Math.sign(k.z-goalie.z||1)*1.8;const energy=clamp(Math.hypot(k.vx,k.vz)*.35,7,26);k.vx=dir*energy*.6;k.vz=Math.sign(k.z-goalie.z||1)*energy*.85+goalie.vz*.25;k.vy=goalie.butterfly?.3:1.1;k.lock=.28;k.lastOwner=goalie.id;k.shot=false;
       }
     }
@@ -288,7 +304,8 @@ export class HockeyGame {
     }
     const bx=k.vx,bz=k.vz;this.bounds(k,.22,.77);if((bx*k.vx<0||bz*k.vz<0)&&Math.hypot(bx,bz)>13)this.emit('board');
     if(k.y<1.8){
-      const candidates=this.players.filter(p=>p.active!==false&&!p.goalie&&p.stun<=0&&!(k.lock>0&&p.id===k.lastOwner)&&distance(p,k)<2.3).sort((a,b)=>distance(a,k)-distance(b,k));
+      const selected=this.players[this.selected],input=this.lastInput||{},blade=input.mouseStick&&selected&&!selected.goalie?bladePosition(selected,input.stickX,input.stickReach,input.stickLift):null;
+      const candidates=this.players.filter(p=>p.active!==false&&!p.goalie&&p.stun<=0&&!(k.lock>0&&p.id===k.lastOwner)&&(distance(p,k)<2.3||(p===selected&&blade&&sweptDistance({x:oldX,z:oldZ,y:oldY},k,blade)<.95))).sort((a,b)=>distance(a,k)-distance(b,k));
       const p=candidates[0];if(p){
         const movingFast=Math.hypot(k.vx,k.vz)>33;
         if(movingFast&&k.shot&&p.team!==k.lastTeam){k.vx*=-.38;k.vz+=p.z>k.z?-7:7;k.lock=.12;k.lastOwner=p.id;k.shot=false;this.emit('block');}

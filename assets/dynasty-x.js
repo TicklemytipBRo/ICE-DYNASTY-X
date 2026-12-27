@@ -26,7 +26,7 @@ function launch(){
  const config={token,teams,homeCode:TEAMS[home],awayCode:TEAMS[away],rosters,role:$('dxRole').value,difficulty:$('dxDifficulty').value,periodLength:+$('dxPeriod').value,quality:$('dxQuality').value,chemistry:getChem(),day:state.seasonDay,year:state.year};
  active={config,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
  $('dxFixture').textContent=TEAMS[home]+' vs '+TEAMS[away]+' · Game '+(state.seasonGames+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=skill-1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));
 }
 function closeArena(force=false){
  if(!active)return;if(!active.settled&&!force&&!confirm('Leave this unfinished match? No result or coins will be recorded.'))return;

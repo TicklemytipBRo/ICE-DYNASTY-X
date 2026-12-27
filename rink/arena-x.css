@@ -12,3 +12,26 @@ body{background:#071525}.wordmark{font-size:clamp(24px,2.75vw,44px);font-style:i
 .dynasty-linked #home-team,.dynasty-linked #away-team,.dynasty-linked #difficulty,.dynasty-linked #period-length,.dynasty-linked #mode-skater,.dynasty-linked #mode-goalie{opacity:.85}
 @media(max-width:720px){.dx-first .dx-mouse-hint{display:none}.dynasty-linked #menu{padding:8px}.dynasty-linked #menu>.match-card{max-width:100%;width:100%}}
 .dynasty-linked #menu .expansion-menu,.dynasty-linked #menu .elite-menu,.dynasty-linked #menu .rink-update-menu{display:none!important}
+
+/* Mouse skills: visual feedback follows the actual blade and puck. */
+.academy-entry{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0;padding:10px;border:1px solid #64d8fa55;background:#12355088;border-radius:10px}
+.academy-entry label{grid-column:1/-1;color:#8ce7ff;font-size:11px;letter-spacing:1px;font-weight:800}
+.academy-entry select,.bottom-actions select{background:#101d30;color:#f1fbff;border:1px solid #90e6ff70;border-radius:6px;padding:8px;font:inherit;pointer-events:auto}
+.academy-entry button{margin:0!important;font-size:10px!important}
+#puck-beacon{position:absolute;transform:translate(-50%,-50%);z-index:8;pointer-events:none;color:#ffe046;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;align-items:center;gap:2px}
+#puck-beacon i{width:22px;height:22px;border:2px solid #fff045;border-radius:50%;box-shadow:0 0 0 2px #07101c,0 0 10px #fff44a99}
+#puck-beacon span{font:800 10px system-ui;letter-spacing:1px;background:#091526e8;padding:2px 5px;border-radius:4px;white-space:nowrap}
+#puck-beacon.offscreen i{width:0;height:0;border-radius:0;border:10px solid transparent;border-bottom:20px solid #ffed3f;border-top:0;box-shadow:none;filter:drop-shadow(0 1px 3px #000)}
+#stick-status{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);width:108px;padding:5px 9px;background:#081625d9;border:1px solid #75d7ff77;border-radius:8px;text-align:center;pointer-events:none}
+#stick-status b{font:800 10px system-ui;color:#8ce7ff;letter-spacing:.6px;white-space:nowrap}
+#stick-status.armed{background:#58400bdf;border-color:#ffe23d}#stick-status.armed b{color:#ffeb57}
+.stick-grid{position:relative;height:32px;margin:3px auto;width:76px;border-radius:5px;background:linear-gradient(90deg,transparent 49%,#9ee9ff44 50%,transparent 51%),linear-gradient(0deg,transparent 49%,#9ee9ff44 50%,transparent 51%);border:1px solid #75d7ff44}
+#stick-point{position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;background:#ffde4d;border-radius:50%;box-shadow:0 0 8px #ffde4d}
+#academy-panel{position:absolute;z-index:12;top:104px;left:18px;width:min(315px,43vw);padding:13px 16px;border:1px solid #71d3ff88;border-left:3px solid #72d5ff;background:#071628e8;box-shadow:0 8px 26px #0008;border-radius:10px;pointer-events:auto}
+#academy-panel.mastered{border-color:#baff54}#academy-panel small{font:800 10px system-ui;color:#7edaff;letter-spacing:1px}#academy-panel h3{font-size:19px;color:#fff;margin:6px 0}#academy-panel p{font-size:12px;line-height:1.4;margin:0 0 9px;color:#dceaf6}
+.academy-buttons{display:flex;gap:5px;flex-wrap:wrap}.academy-buttons button{font-size:10px;font-weight:800;padding:6px 9px;background:#183b58;color:#fff;border:1px solid #70d4ff59;border-radius:5px;cursor:pointer}.academy-buttons button:disabled{opacity:.35;cursor:default}#academy-next:not(:disabled){background:#c6fa55;color:#15230a}
+.bottom-actions select{font-size:10px;max-width:145px}.bottom-actions{flex-wrap:wrap;max-width:65vw}.dx-mouse-hint{font-size:10px!important;bottom:138px!important;white-space:normal!important;width:min(530px,62vw);text-align:center}.dx-first #dxReticle{opacity:.2}
+#minimap{width:188px!important;height:auto!important;max-width:26vw}
+#puck-beacon.hidden,#academy-panel.hidden{display:none!important}
+@media(max-width:700px){#academy-panel{top:95px;width:45vw;padding:9px}#academy-panel h3{font-size:14px}#academy-panel p{font-size:10px}.bottom-actions select{max-width:106px}.dx-mouse-hint{display:none}#stick-status{bottom:110px}}
+.touch-device #stick-status{display:none}
