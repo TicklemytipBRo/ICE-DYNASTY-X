@@ -35,3 +35,5 @@ body{background:#071525}.wordmark{font-size:clamp(24px,2.75vw,44px);font-style:i
 #puck-beacon.hidden,#academy-panel.hidden{display:none!important}
 @media(max-width:700px){#academy-panel{top:95px;width:45vw;padding:9px}#academy-panel h3{font-size:14px}#academy-panel p{font-size:10px}.bottom-actions select{max-width:106px}.dx-mouse-hint{display:none}#stick-status{bottom:110px}}
 .touch-device #stick-status{display:none}
+
+.academy-mode #broadcast-strip,.academy-mode #extra-hud,.academy-mode .dx-mouse-hint{display:none!important}.academy-mode #stick-status{bottom:112px}.academy-mode #academy-panel{top:104px}
