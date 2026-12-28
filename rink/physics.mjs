@@ -16,10 +16,10 @@ function setVel(k,v){const m=mag(v);if(m>90)v=scale(v,90/m);k.vx=v.x;k.vy=v.y;k.
 const local=(p,forward,height,side)=>V(p.x+p.fx*forward-p.fz*side,height,p.z+p.fz*forward+p.fx*side);
 export function bladeTarget(p,side=0,reach=0,lift=0,angle=0,twist=0,manual=false){
  if(manual){
-  // The target is a disk relative to the skates. Only the initial pose is forward.
-  const r=Math.hypot(side,reach),scale=3.6/Math.max(1,r);
-  const yaw=r>.045?Math.atan2(p.fz,p.fx)+Math.atan2(side,reach)+Math.PI/2+twist:(p.blade?.yaw??Math.PI/2);
-  return {...local(p,reach*scale,ICE.floor+clamp(lift,0,1)*1.2,side*scale),yaw,pitch:clamp(angle,-35,60)*Math.PI/180};
+  // Translate in the skater's plane. Only turning or twisting changes blade yaw.
+  const forward=3.6*clamp(reach,-1,1),lateral=3.6*clamp(side,-1,1);
+  const yaw=Math.atan2(p.fz,p.fx)+Math.PI/2+twist;
+  return {...local(p,forward,ICE.floor+clamp(lift,0,1)*1.2,lateral),yaw,pitch:clamp(angle,-35,60)*Math.PI/180};
  }
  const x=clamp(side,-1,1),z=clamp(reach,-1,1)+.55,a=Math.atan2(x,z);
  const radius=Math.min(3.6,1.1+Math.hypot(x,z)*1.65);

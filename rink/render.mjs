@@ -1,12 +1,12 @@
 import {mascotTick} from './mascot.mjs?v=shift360';
-import {ICE} from './physics.mjs?v=shift360';
+import {ICE} from './physics.mjs?v=freeblade1';
 import {net,decorate,score} from './studio.mjs?v=shift360';
-import {screenPuckIndicator} from './stick-control.mjs?v=shift360';
+import {screenPuckIndicator} from './stick-control.mjs?v=freeblade1';
 import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=shift360';
 import {ArenaDetail} from './arena-detail.mjs?v=shift360';
 import {teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import * as THREE from './vendor/three.module.js';
-import { TEAMS, clamp } from './engine.mjs?v=shift360';
+import { TEAMS, clamp } from './engine.mjs?v=freeblade1';
 const UP=new THREE.Vector3(0,1,0);
 export class RinkRenderer {
   constructor(container,game){
@@ -158,9 +158,10 @@ export class RinkRenderer {
     heel.copy(blade.position).addScaledVector(axis,.49);
     tape.position.copy(blade.position).addScaledVector(axis,-.36);
     tape.quaternion.copy(blade.quaternion);
-    // A free shaft follows the physical heel, without a camera-space wrist.
-    const az=Math.atan2(b.z-p.z,b.x-p.x);
-    const side=first?hand*1.53:hand*.82;
+    // Keep the grip on the player's shooting side as the blade slides past center.
+    const az=Math.atan2(p.fz,p.fx);
+    const lateral=(b.z-p.z)*p.fx-(b.x-p.x)*p.fz;
+    const side=first?hand*1.53+lateral*.24:hand*.82+lateral*.18;
     const forward=first?1.26:.43,top=first?(p.goalie&&p.butterfly?2.28:3.39):(p.goalie&&p.butterfly?1.78:2.76);
     handle.set(p.x+forward*Math.cos(az)-side*Math.sin(az),top,
                p.z+forward*Math.sin(az)+side*Math.cos(az));

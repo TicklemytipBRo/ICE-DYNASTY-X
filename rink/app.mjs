@@ -1,18 +1,18 @@
 import {mountLobby} from './lobby.mjs?v=shift360';
 import {openArena} from './studio.mjs?v=shift360';
-import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,trackingTarget} from './stick-control.mjs?v=shift360';
-import {MouseAcademy} from './mouse-academy.mjs?v=shift360';
-import {CompatibilityRenderer} from './fallback-render.mjs?v=shift360';
+import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,trackingTarget} from './stick-control.mjs?v=freeblade1';
+import {MouseAcademy} from './mouse-academy.mjs?v=freeblade1';
+import {CompatibilityRenderer} from './fallback-render.mjs?v=freeblade1';
 import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=crease3';
 import {installRinkUpdate} from './rink-update.mjs?v=shift360';
 import {installClubhouse} from './clubhouse-ui.mjs?v=shift360';
-import { TEAMS, clamp } from './engine.mjs?v=shift360';
-import { EliteGame as HockeyGame } from './elite-engine.mjs?v=shift360';
+import { TEAMS, clamp } from './engine.mjs?v=freeblade1';
+import { EliteGame as HockeyGame } from './elite-engine.mjs?v=freeblade1';
 import {installElite} from './elite-ui.mjs?v=shift360';
 import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import { installExpansion } from './expansion-ui.mjs?v=shift360';
 let expansion=null,academy=null;const mouse=new MouseStick();let track=false,rightLook=false,altLook=false,rightDistance=0,lastMouse=null,stickFacing=0,hadLock=false;
-import { RinkRenderer } from './render.mjs?v=shift360';
+import { RinkRenderer } from './render.mjs?v=freeblade1';
 import { ArenaAudio } from './audio.mjs?v=booth-8';
 import { Controls, LABELS, keyLabel, DEFAULTS } from './controls.mjs?v=physics1';
 import { RosterStore } from './roster-store.mjs?v=booth-8';
@@ -319,7 +319,7 @@ function syncUI(){
   drawMap();if(!game.training)expansion?.tick();
 }
 function updateMouseHUD(){
- const pose=mouse.pose(),p=game.players[game.selected];$('stick-label').textContent=rightLook||altLook?'FREE LOOK':pose.stickArmed?'WINDUP':pose.stickLift>.2?(p?.goalie?'HIGH COVERAGE':'BLADE RAISED'):p?.butterfly?'BUTTERFLY':'STICK CONTROL';$('blade-degrees').textContent='BLADE '+mouse.angle+'°';$('stick-status').classList.toggle('armed',pose.stickArmed);$('stick-point').style.transform='translate('+pose.stickX*21+'px,'+(-pose.stickReach*21)+'px)';
+ const pose=mouse.pose(),p=game.players[game.selected];$('stick-label').textContent=rightLook||altLook?'FREE LOOK':pose.stickArmed?'WINDUP':pose.stickLift>.2?(p?.goalie?'HIGH COVERAGE':'BLADE RAISED'):p?.butterfly?'BUTTERFLY':'STICK CONTROL';$('blade-degrees').textContent='TILT '+mouse.angle+'° · TURN '+Math.round(mouse.twist*180/Math.PI)+'°';$('stick-status').classList.toggle('armed',pose.stickArmed);$('stick-point').style.transform='translate('+pose.stickX*21+'px,'+(-pose.stickReach*21)+'px)';
  const beacon=$('puck-beacon'),pos=view.projectPuckIndicator?.();beacon.classList.toggle('hidden',!pos||(!pos.off&&view.cameraMode==="first")||!['play','faceoff','goal','frozen'].includes(game.mode)||intro);
  if(pos){beacon.style.left=pos.x+'px';beacon.style.top=pos.y+'px';beacon.classList.toggle('offscreen',pos.off);beacon.querySelector('i').style.transform='rotate('+pos.angle+'deg)';beacon.querySelector('span').textContent=pos.off?(pos.behind?'PUCK BEHIND':'PUCK')+' '+Math.round(Math.hypot(game.puck.x-(p?.x||0),game.puck.z-(p?.z||0)))+' ft':'PUCK';}
 }

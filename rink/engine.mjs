@@ -1,4 +1,4 @@
-import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=shift360';
+import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=freeblade1';
 import {cardFactor} from './dynasty-engine.mjs?v=crease3';
 import { TEAMS } from './teams.mjs?v=booth-8';
 export { TEAMS };

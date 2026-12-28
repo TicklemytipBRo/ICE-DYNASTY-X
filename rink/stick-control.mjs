@@ -11,9 +11,12 @@ export class MouseStick {
  pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,stickLift:clamp((this.angle-28)/32,0,1),stickArmed:this.armed};}
  move(dx,dy,time=performance.now()){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
-  const sx=clamp(dx*this.sensitivity/105,-1.7,1.7),sy=clamp(-dy*this.sensitivity/110,-1.7,1.7);
-  const x=this.side+sx,z=this.reach+sy,r=Math.max(1,Math.hypot(x,z));
-  this.side=x/r;this.reach=z/r;
+  // Clamp each axis separately. A sweep at full extension keeps its depth.
+  // Record actual travel so pushing against a limit cannot charge a gesture.
+  const x=clamp(this.side+dx*this.sensitivity/130,-1,1);
+  const z=clamp(this.reach-dy*this.sensitivity/130,-1,1);
+  const sx=x-this.side,sy=z-this.reach;
+  this.side=x;this.reach=z;
   this.history.push({time,sx,sy});this.history=this.history.filter(x=>time-x.time<=155);
   if(!this.armed&&this.reach<-.18&&time-this.lastGesture>340){this.armed=true;this.armSide=this.side;this.armReach=this.reach;this.history=[];}
   else if(this.armed){

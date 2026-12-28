@@ -1,13 +1,13 @@
-import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=shift360';
+import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=freeblade1';
 export const LESSONS={
  skater:[
  ['Skate & glide','Use W A S D to build momentum. Release to glide, or hold B to stop.','move'],
- ['Blade control','Move your mouse left and right. Sweep the blade to both sides.','sweep'],
+ ['Blade control','Push forward to reach, then sweep left and right at the same depth. Pull back to retract.','sweep'],
  ['Lift the puck','Roll the wheel up a few notches to open the blade. Swing through the loose puck to lift it.','lift'],
  ['Shot contact','Pull the blade back with the mouse, then sweep forward through the puck. Aim by the swing itself.','shot'],
  ['Pass contact','Sweep the blade sideways through the puck to send a pass across the ice.','pass'],
  ['Camera control','Press C to change view. Hold right mouse or Alt and drag to rotate your view.','camera'],
- ['Free practice','Skate, turn and take as many shots as you want. Retry resets the puck.','free']
+ ['Free practice','Move the mouse to reach, pull back or sweep. Hold the middle button and drag sideways to twist. Scroll to tilt. Retry resets the puck.','free']
  ],
  goalie:[
  ['Crease movement','Use W A S D to move in the crease. Let go to glide.','move'],

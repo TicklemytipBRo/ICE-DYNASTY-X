@@ -10,14 +10,24 @@ import {TEAMS} from './teams.mjs';
 const {rosters}=JSON.parse(readFileSync(new URL('./rosters.json',import.meta.url)));
 const teams=[rosters.EDM.players,rosters.CGY.players];
 const g=new EliteGame(),dt=1/120;
-const circle=new MouseStick();
-for(let i=0;i<=720;i++){
- const a=Math.PI*i/360,x=Math.sin(a),z=Math.cos(a);
- circle.move((x-circle.side)*105,(circle.reach-z)*110,i*8);
- const b=bladeTarget({fx:1,fz:0,x:0,z:0},circle.side,circle.reach,0,0,0,true);
- assert(Math.abs(b.x-3.6*z)<1e-6&&Math.abs(b.z-3.6*x)<1e-6);
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6, a+' != '+b);
+for(const goalie of [false,true])for(const facing of [0,.75,Math.PI]){
+ const m=new MouseStick(),p={x:12,z:2,fx:Math.cos(facing),fz:Math.sin(facing),goalie};
+ const check=(side,depth,turn=0)=>{
+  const a=m.pose(),b=bladeTarget(p,a.stickX,a.stickReach,a.stickLift,a.bladeAngle,a.bladeTwist,true);
+  close((b.x-p.x)*p.fx+(b.z-p.z)*p.fz,depth*3.6);
+  close((b.z-p.z)*p.fx-(b.x-p.x)*p.fz,side*3.6);
+  close(Math.cos(b.yaw-facing-Math.PI/2-turn),1);
+ };
+ m.move(0,-200);check(0,1);
+ m.move(-500,0);check(-1,1);
+ for(let i=1;i<=20;i++){m.move(13,0);check(i/10-1,1);}
+ m.move(0,260);check(1,-1);
+ m.move(-130,-130);check(0,0);
+ m.move(65,-65);check(.5,.5);
+ for(let i=1;i<=36;i++){m.rotate(Math.PI/18/.012);check(.5,.5,i*Math.PI/18);}
 }
-console.log('360 degrees and constant reach');
+console.log('Independent sweep, reach and full blade rotation for skater and goalie');
 g.start({playerMode:'skater',home:0,away:1,pro:null},teams);
 g.mode='play';g.training={};
 for(const p of g.players)p.active=p.id===0;

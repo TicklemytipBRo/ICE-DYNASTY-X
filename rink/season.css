@@ -45,7 +45,7 @@ body:not(.dynasty-linked) #menu .match-card{grid-row:auto;grid-column:auto;align
 .report progress{width:100%;display:block;accent-color:var(--aqua);height:10px;margin-top:6px}
 #hud .scoreboard,#hud .player-hud,#hud #academy-panel{background:#08192df2;border:1px solid #7fcdea6b;border-radius:12px;box-shadow:0 8px 25px #00122342}
 #hud .scoreboard{border-bottom:3px solid var(--aqua)}
-#hud .stick-grid{width:48px;height:48px;border-radius:50%}
+#hud .stick-grid{width:52px;height:52px;border-radius:4px}
 #hud #stick-status{bottom:102px;left:auto;right:24px;transform:none;width:114px;background:#081a2ae8;border-radius:12px}
 #hud .dx-mouse-hint{display:none}.bench-live #stick-status,.bench-live .player-hud,.bench-live #dxReticle{display:none!important}
 #hud #extra-hud{pointer-events:none;max-width:92vw;white-space:normal}
