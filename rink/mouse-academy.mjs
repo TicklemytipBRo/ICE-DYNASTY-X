@@ -1,17 +1,19 @@
-import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=freeblade1';
+import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=freeblade360';
 export const LESSONS={
  skater:[
  ['Skate & glide','Use W A S D to build momentum. Release to glide, or hold B to stop.','move'],
  ['Blade control','Push forward to reach, then sweep left and right at the same depth. Pull back to retract.','sweep'],
+ ['Full-height control','Hold middle mouse and drag up until the stick is above your head. Drag down to put it back on the ice.','height'],
  ['Lift the puck','Roll the wheel up a few notches to open the blade. Swing through the loose puck to lift it.','lift'],
  ['Shot contact','Pull the blade back with the mouse, then sweep forward through the puck. Aim by the swing itself.','shot'],
  ['Pass contact','Sweep the blade sideways through the puck to send a pass across the ice.','pass'],
  ['Camera control','Press C to change view. Hold right mouse or Alt and drag to rotate your view.','camera'],
- ['Free practice','Move the mouse to reach, pull back or sweep. Hold the middle button and drag sideways to twist. Scroll to tilt. Retry resets the puck.','free']
+ ['Free practice','Move the mouse to reach, pull back or sweep. Middle drag up/down to lift, sideways to twist. Ctrl drag lifts while sweeping. Scroll rotates the face; Ctrl scroll rotates the toe. Retry resets the puck.','free']
  ],
  goalie:[
  ['Crease movement','Use W A S D to move in the crease. Let go to glide.','move'],
  ['Stick coverage','Sweep the blade left and right using the mouse.','sweep'],
+ ['High stick coverage','Hold middle mouse and drag up above your mask, then down to the ice.','height'],
  ['Butterfly save','Hold Space to spread your pads. Stop the incoming low shot.','butterfly'],
  ['Slide across','Tap Q or E to slide across the crease. Rest to recover stamina.','slide'],
  ['Stick save','Pull back to your skates and extend fully to the right. Deflect the incoming shot.','stick'],
@@ -19,7 +21,7 @@ export const LESSONS={
  ['Blocker save','Hold H (or your blocker binding) to extend the blocker before contact.','blocker'],
  ['Clear the crease','Sweep the loose puck out by striking it with the stick.','shot'],
  ['Camera control','Press C to change view. Hold right mouse or Alt to look independently.','camera'],
- ['Free goalie practice','Incoming shots repeat. Move the blade, slide and extend equipment manually. Retry resets the crease.','free']
+ ['Free goalie practice','Incoming shots repeat. Middle drag to lift/twist the stick; Ctrl drag to lift/sweep. Scroll tilts the face; Ctrl scroll rotates the toe. Retry resets the crease.','free']
  ]};
 export class MouseAcademy{
  constructor(game,role,onChange=()=>{},free=false){this.game=game;this.role=role;this.steps=free?[LESSONS[role].at(-1)]:LESSONS[role];this.index=0;this.onChange=onChange;this.prepare();}
@@ -27,7 +29,7 @@ export class MouseAcademy{
  prepare(){
   const g=this.game;g.training={};g.setupPlayers();g.faceoff(false);g.mode='play';g.clock=999;g.charge=0;g.lastPass=null;g.selected=this.role==='goalie'?5:0;g.settings.playerMode=this.role;
   for(const p of g.players){p.active=p.id===g.selected;p.vx=p.vz=0;p.cooldown=p.stun=0;p.fx=1;p.fz=0;p.butterfly=false;p.glove=p.blocker=p.slide=0;p.blade=p.prevBlade=null;}
-  const p=g.players[g.selected];p.x=p.goalie?-48:23;p.z=0;g.stamina=1;this.origin={x:p.x,z:p.z};this.complete=false;this.left=this.right=false;this.time=0;
+  const p=g.players[g.selected];p.x=p.goalie?-48:23;p.z=0;g.stamina=1;this.origin={x:p.x,z:p.z};this.complete=false;this.left=this.right=this.raised=false;this.time=0;
   const kind=this.step[2];if(kind==='pass'){for(const [i,z] of [[1,-12],[2,12]])Object.assign(g.players[i],{active:true,x:p.x+6,z});}
   Object.assign(g.puck,{owner:null,x:p.x+2.65,z:p.z,y:ICE.floor,vx:0,vz:0,vy:0,lock:0,lastOwner:null,lastTeam:null,shot:false,passTarget:null});
   this.launchDelay=['stick','butterfly','glove','blocker'].includes(kind)||(p.goalie&&kind==='free')?1.5:null;
@@ -53,6 +55,7 @@ export class MouseAcademy{
   if(kind==='slide'&&p.slide>0)this.success();
   if(kind==='move'&&Math.hypot(p.x-this.origin.x,p.z-this.origin.z)>(p.goalie?2:4))this.success();
   if(kind==='sweep'){this.left||=pose.stickX<-.65;this.right||=pose.stickX>.65;if(this.left&&this.right)this.success();}
+  if(kind==='height'){this.raised||=(p.blade?.y??0)>3.9;if(this.raised&&(p.blade?.y??9)<.35)this.success();}
   if(kind==='lift'&&g.puck.lastOwner===p.id&&g.puck.y>.54)this.success();
   // Failed attempts can be reset with the existing Retry button.
  }
@@ -69,3 +72,4 @@ export class MouseAcademy{
  next(){if(this.index>=this.steps.length-1)return false;this.index++;this.prepare();return true;}
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+

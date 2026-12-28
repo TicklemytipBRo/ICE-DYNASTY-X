@@ -14,17 +14,22 @@ const unit=(v,fallback=V(1,0,0))=>mag(v)>1e-6?scale(v,1/mag(v)):fallback;
 const vel=k=>V(k.vx,k.vy,k.vz);
 function setVel(k,v){const m=mag(v);if(m>90)v=scale(v,90/m);k.vx=v.x;k.vy=v.y;k.vz=v.z;}
 const local=(p,forward,height,side)=>V(p.x+p.fx*forward-p.fz*side,height,p.z+p.fz*forward+p.fx*side);
-export function bladeTarget(p,side=0,reach=0,lift=0,angle=0,twist=0,manual=false){
+export const MANUAL_BLADE_HEIGHT=4.65;
+const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+export const bladeAxis=b=>V(Math.cos(b.yaw)*Math.cos(b.roll||0),Math.sin(b.roll||0),Math.sin(b.yaw)*Math.cos(b.roll||0));
+export function bladeTarget(p,side=0,reach=0,lift=0,angle=0,twist=0,manual=false,roll=0){
  if(manual){
   // Translate in the skater's plane. Only turning or twisting changes blade yaw.
   const forward=3.6*clamp(reach,-1,1),lateral=3.6*clamp(side,-1,1);
   const yaw=Math.atan2(p.fz,p.fx)+Math.PI/2+twist;
-  return {...local(p,forward,ICE.floor+clamp(lift,0,1)*1.2,lateral),yaw,pitch:clamp(angle,-35,60)*Math.PI/180};
+  const toe=roll*Math.PI/180, floor=ICE.floor+Math.abs(Math.sin(toe))*.56;
+  const height=floor+clamp(lift,0,1)*(MANUAL_BLADE_HEIGHT-floor);
+  return {...local(p,forward,height,lateral),yaw,pitch:angle*Math.PI/180,roll:toe};
  }
  const x=clamp(side,-1,1),z=clamp(reach,-1,1)+.55,a=Math.atan2(x,z);
  const radius=Math.min(3.6,1.1+Math.hypot(x,z)*1.65);
  const yaw=Math.atan2(p.fz,p.fx)+a;
- return {...local(p,radius*Math.cos(a),ICE.floor+clamp(lift,0,1)*1.2,radius*Math.sin(a)),yaw:yaw+Math.PI/2+twist,pitch:clamp(angle,-35,60)*Math.PI/180};
+ return {...local(p,radius*Math.cos(a),ICE.floor+clamp(lift,0,1)*1.2,radius*Math.sin(a)),yaw:yaw+Math.PI/2+twist,pitch:clamp(angle,-35,60)*Math.PI/180,roll:0};
 }
 export function setBlade(p,target,dt,maxSpeed=58){
  const before=p.blade;
@@ -33,7 +38,8 @@ export function setBlade(p,target,dt,maxSpeed=58){
  // Moving the stick is finite-speed, rather than teleporting it to the cursor.
  const delta=sub(target,before),d=mag(delta),t=Math.min(1,dt*maxSpeed/Math.max(d,.0001));
  const yawDelta=Math.atan2(Math.sin(target.yaw-before.yaw),Math.cos(target.yaw-before.yaw));
- p.blade={...mix(before,target,t),yaw:before.yaw+clamp(yawDelta,-dt*24,dt*24),pitch:before.pitch+clamp(target.pitch-before.pitch,-dt*18,dt*18)};
+ p.blade={...mix(before,target,t),yaw:before.yaw+clamp(yawDelta,-dt*24,dt*24),pitch:before.pitch+clamp(angleDelta(target.pitch,before.pitch),-dt*18,dt*18),roll:(before.roll||0)+clamp(angleDelta(target.roll||0,before.roll||0),-dt*18,dt*18)};
+ p.blade.y=Math.max(p.blade.y,ICE.floor+Math.abs(Math.sin(p.blade.roll))*.56);
 }
 export function goalieEquipment(p){
  const hand=p.shootingHand===-1?-1:1,low=p.butterfly;
@@ -80,8 +86,8 @@ export function bodyContacts(game){
  for(const p of a){if(p.active===false)continue;game.bounds(p,.9,.16);}
 }
 function nearestOnBlade(k,b){
- const axis=V(Math.cos(b.yaw),0,Math.sin(b.yaw)),t=clamp(dot(sub(k,b),axis),-.56,.56);
- return add(b,axis,t);
+ const axis=bladeAxis(b),t=clamp(dot(sub(k,b),axis),-.56,.56);
+ return {center:add(b,axis,t),t};
 }
 function bounce(k,center,radius,otherVelocity=V(),rest=.55,lift=0,friction=.12){
  const delta=sub(k,center),dist=mag(delta),limit=radius+ICE.puckRadius;if(dist>=limit)return null;
@@ -129,10 +135,10 @@ export function stepPuck(game,dt){
   for(const p of players){
    if(p.stun>0.3)continue;
    if(p.blade&&p.prevBlade){
-    const b={...mix(p.prevBlade,p.blade,t),yaw:p.prevBlade.yaw+(p.blade.yaw-p.prevBlade.yaw)*t,pitch:p.blade.pitch};
-    const center=nearestOnBlade(k,b),bv=scale(sub(p.blade,p.prevBlade),1/dt);
-    // Angular velocity transfers momentum from the blade heel or toe.
-    const angular=(p.blade.yaw-p.prevBlade.yaw)/dt,offset=sub(center,b);bv.x-=angular*offset.z;bv.z+=angular*offset.x;
+    const b={...mix(p.prevBlade,p.blade,t),yaw:p.prevBlade.yaw+(p.blade.yaw-p.prevBlade.yaw)*t,pitch:p.prevBlade.pitch+angleDelta(p.blade.pitch,p.prevBlade.pitch)*t,roll:(p.prevBlade.roll||0)+angleDelta(p.blade.roll||0,p.prevBlade.roll||0)*t};
+    const {center,t:along}=nearestOnBlade(k,b);
+    // Track the same material point across both poses, including vertical toe rotation.
+    const bv=scale(sub(add(p.blade,bladeAxis(p.blade),along),add(p.prevBlade,bladeAxis(p.prevBlade),along)),1/dt);
     // Cushion gentle touches and let hard sweeps spring off the blade.
     const impact=Math.hypot(bv.x-k.vx,bv.z-k.vz),hard=clamp((impact-4)/25,0,1);
     const hit=bounce(k,center,.145,bv,.09+.51*hard,Math.sin(b.pitch)*.48,.34-.14*hard);
@@ -166,3 +172,4 @@ export function stepPuck(game,dt){
  }
  k.spin=(k.spin||0)*Math.exp(-dt*.8);
 }
+

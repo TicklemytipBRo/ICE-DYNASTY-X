@@ -1,5 +1,5 @@
-import {HockeyGamePlus} from './upgrade-engine.mjs?v=freeblade1';
-import {clamp} from './engine.mjs?v=freeblade1';
+import {HockeyGamePlus} from './upgrade-engine.mjs?v=freeblade360';
+import {clamp} from './engine.mjs?v=freeblade360';
 import {tendency} from './development.mjs?v=shift360';
 export class EliteGame extends HockeyGamePlus {
  start(settings={},rosters){if(settings.pro)settings={...settings,pro:{line:2,morale:60,chemistry:50,...settings.pro}};
@@ -78,3 +78,4 @@ export class EliteGame extends HockeyGamePlus {
   }
  }
 }
+

@@ -1,4 +1,4 @@
-import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=freeblade1';
+import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=freeblade360';
 import {cardFactor} from './dynasty-engine.mjs?v=crease3';
 import { TEAMS } from './teams.mjs?v=booth-8';
 export { TEAMS };
@@ -226,7 +226,7 @@ export class HockeyGame {
         if(p.strike){const s=p.strike;s.time+=dt;const t=s.time/s.duration;
           if(t<.42){reach=-.45;side=-s.side*.5;}else{reach=clamp((t-.42)*3,-.45,1);side=s.side*.9;}if(t>=1)p.strike=null;
         }
-        target=bladeTarget(p,side,reach,lift,angle,input.bladeTwist||0,manual);
+        target=bladeTarget(p,side,reach,lift,angle,input.bladeTwist||0,manual,input.bladeRoll||0);
       }else if(p.goalie){
         const side=clamp((this.puck.z-p.z)*(p.team===0?1:-1)*.22,-.8,.8);
         target=bladeTarget(p,side,-.16,0,0);p.shootingHand=p.hand==='L'?-1:1;
@@ -275,3 +275,4 @@ export class HockeyGame {
   updatePuck(dt){stepPuck(this,dt);}
   snapshot(){return {mode:this.mode,period:this.period,secondsRemaining:Math.ceil(this.clock),score:[...this.score],teams:[TEAMS[this.settings.home].fullName,TEAMS[this.settings.away].fullName],playerMode:this.settings.playerMode,playerName:this.players[this.selected]?.name,selectedPlayer:this.selected,puckOwner:this.puck.owner,stats:structuredClone(this.stats)};}
 }
+

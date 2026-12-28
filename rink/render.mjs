@@ -1,12 +1,12 @@
 import {mascotTick} from './mascot.mjs?v=shift360';
-import {ICE} from './physics.mjs?v=freeblade1';
+import {ICE} from './physics.mjs?v=freeblade360';
 import {net,decorate,score} from './studio.mjs?v=shift360';
-import {screenPuckIndicator} from './stick-control.mjs?v=freeblade1';
+import {screenPuckIndicator} from './stick-control.mjs?v=freeblade360';
 import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=shift360';
 import {ArenaDetail} from './arena-detail.mjs?v=shift360';
 import {teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import * as THREE from './vendor/three.module.js';
-import { TEAMS, clamp } from './engine.mjs?v=freeblade1';
+import { TEAMS, clamp } from './engine.mjs?v=freeblade360';
 const UP=new THREE.Vector3(0,1,0);
 export class RinkRenderer {
   constructor(container,game){
@@ -152,9 +152,9 @@ export class RinkRenderer {
     const {shaft,blade,heel,handle,axis,tape,paddle}=rig;
     // Pitch around the blade's own long axis. Its endpoints remain on the
     // physics segment, even at full loft or when the toe rotates behind us.
-    axis.set(Math.cos(b.yaw),0,Math.sin(b.yaw)).multiplyScalar(hand);
+    axis.set(Math.cos(b.yaw)*Math.cos(b.roll||0),Math.sin(b.roll||0),Math.sin(b.yaw)*Math.cos(b.roll||0)).multiplyScalar(hand);
     blade.position.set(b.x,b.y,b.z);
-    blade.rotation.set(b.pitch||0,-b.yaw,0,'YXZ');
+    blade.rotation.set(b.pitch||0,-b.yaw,b.roll||0,'YZX');
     heel.copy(blade.position).addScaledVector(axis,.49);
     tape.position.copy(blade.position).addScaledVector(axis,-.36);
     tape.quaternion.copy(blade.quaternion);
@@ -163,11 +163,12 @@ export class RinkRenderer {
     const lateral=(b.z-p.z)*p.fx-(b.x-p.x)*p.fz;
     const side=first?hand*1.53+lateral*.24:hand*.82+lateral*.18;
     const forward=first?1.26:.43,top=first?(p.goalie&&p.butterfly?2.28:3.39):(p.goalie&&p.butterfly?1.78:2.76);
-    handle.set(p.x+forward*Math.cos(az)-side*Math.sin(az),top,
+    const raised=clamp((b.y-1.4)/3.25,0,1);
+    handle.set(p.x+forward*Math.cos(az)-side*Math.sin(az),top-raised*.65,
                p.z+forward*Math.sin(az)+side*Math.cos(az));
     shaft.position.lerpVectors(heel,handle,.5);
     axis.subVectors(handle,heel);
-    shaft.scale.y=axis.length();
+    shaft.scale.y=Math.max(.08,axis.length());
     shaft.quaternion.setFromUnitVectors(UP,axis.normalize());
     paddle.visible=!!p.goalie;
   }
@@ -232,3 +233,4 @@ export class RinkRenderer {
     mascotTick(this,g);this.decor.render(dt);score(this);animateCrowd(this);if(this.quality!=='performance'&&(first||Math.floor(this.visualTime*30)%2===0))drawReflection(this);this.renderer.render(this.scene,this.camera);
   }
 }
+

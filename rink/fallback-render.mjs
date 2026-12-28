@@ -1,4 +1,4 @@
-import {ICE} from './physics.mjs?v=freeblade1';
+import {ICE} from './physics.mjs?v=freeblade360';
 import {TEAMS} from './teams.mjs?v=booth-8';
 // Optional compatibility view for devices that cannot create a WebGL context.
 export class CompatibilityRenderer {
@@ -16,7 +16,8 @@ export class CompatibilityRenderer {
  const hand=selected.id===g.selected?(this.hand||1):(selected.hand==='L'?-1:1);
  const lateral=(blade.z-selected.z)*selected.fx-(blade.x-selected.x)*selected.fz;
  const offset=.82*hand+.18*lateral;
- const dx=Math.cos(blade.yaw),dz=Math.sin(blade.yaw);
- ctx.strokeStyle='#111c29';ctx.lineWidth=.35;ctx.beginPath();ctx.moveTo(selected.x+selected.fx*.61-selected.fz*offset,selected.z+selected.fz*.61+selected.fx*offset);ctx.lineTo(blade.x+dx*.49*hand,blade.z+dz*.49*hand);ctx.stroke();ctx.fillStyle='#ffca55';ctx.beginPath();ctx.arc(blade.x,blade.z,.26,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(blade.x-Math.cos(blade.yaw)*.56,blade.z-Math.sin(blade.yaw)*.56);ctx.lineTo(blade.x+Math.cos(blade.yaw)*.56,blade.z+Math.sin(blade.yaw)*.56);ctx.stroke();}}
+ const dx=Math.cos(blade.yaw)*Math.cos(blade.roll||0),dz=Math.sin(blade.yaw)*Math.cos(blade.roll||0);
+ ctx.strokeStyle='#111c29';ctx.lineWidth=.35;ctx.beginPath();ctx.moveTo(selected.x+selected.fx*.61-selected.fz*offset,selected.z+selected.fz*.61+selected.fx*offset);ctx.lineTo(blade.x+dx*.49*hand,blade.z+dz*.49*hand);ctx.stroke();ctx.fillStyle=blade.y>1?'#ff7c18':'#ffca55';ctx.beginPath();ctx.arc(blade.x,blade.z,.26+Math.max(0,blade.y-.23)*.07,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(blade.x-dx*.56,blade.z-dz*.56);ctx.lineTo(blade.x+dx*.56,blade.z+dz*.56);ctx.stroke();}}
  ctx.strokeStyle='#ffdd39';ctx.lineWidth=.42;ctx.beginPath();ctx.arc(g.puck.x,g.puck.z,1.3,0,7);ctx.stroke();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(g.puck.x,g.puck.z,.55+g.puck.y*.09,0,7);ctx.fill();if(false){ctx.strokeStyle='#53790a';ctx.lineWidth=.3;ctx.setLineDash([1,1]);ctx.beginPath();ctx.moveTo(g.puck.x,g.puck.z);ctx.lineTo(52,g.aimZ);ctx.stroke();}ctx.restore();ctx.fillStyle='#9eb4c9';ctx.font='11px Arial';ctx.fillText('COMPATIBILITY VIEW · 2D',18,h-12);}
 }
+

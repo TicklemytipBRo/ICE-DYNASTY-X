@@ -5,10 +5,17 @@ export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERAS=[['first','First person'],['chase','Over shoulder'],['follow','Puck follow'],['broadcast','Broadcast'],['overhead','Overhead']];
 export class MouseStick {
  constructor(){this.sensitivity=1;this.angle=0;this.reset();}
- reset(){this.side=0;this.reach=.56;this.twist=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
+ reset(){this.side=0;this.reach=.56;this.height=0;this.angle=0;this.roll=0;this.twist=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
  rotate(dx){this.twist=wrapAngle(this.twist+dx*this.sensitivity*.012);}
- tilt(direction){this.angle=clamp(this.angle+Math.sign(direction)*5,-35,60);}
- pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,stickLift:clamp((this.angle-28)/32,0,1),stickArmed:this.armed};}
+ // Keep elevation independent of ice-plane travel and all three rotation axes.
+ raise(dy){if(Number.isFinite(dy))this.height=clamp(this.height-dy*this.sensitivity/130,0,1);}
+ tilt(direction,toe=false){const key=toe?'roll':'angle';this[key]=(this[key]+Math.sign(direction)*5+540)%360-180;}
+ spatialMove(dx,dy,mode='plane',time=performance.now()){
+  if(mode==='orient'){this.rotate(dx);this.raise(dy);this.armed=false;this.history=[];return null;}
+  if(mode==='height'){this.side=clamp(this.side+dx*this.sensitivity/130,-1,1);this.raise(dy);this.armed=false;this.history=[];return null;}
+  return this.move(dx,dy,time);
+ }
+ pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,bladeRoll:this.roll,stickLift:this.height,stickArmed:this.armed};}
  move(dx,dy,time=performance.now()){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
   // Clamp each axis separately. A sweep at full extension keeps its depth.
@@ -68,3 +75,4 @@ export function trackingTarget(game,p){
  if(own){const net=Math.atan2(-p.z,Math.max(3,52-p.x)),blade=Math.atan2(dz,dx);return {yaw:net+wrapAngle(blade-net)*.22,pitch:-.46};}
  return {yaw:dist>.25?Math.atan2(dz,dx):Math.atan2(p.fz,p.fx),pitch:clamp(Math.atan2(k.y-3.7,Math.max(2,dist))-.10,-1.03,-.14)};
 }
+
