@@ -98,7 +98,7 @@ export function buildAthlete(view,p,team){
  let gloveGear=null,blockerGear=null;
  const stick=new THREE.Group();torso.add(stick);const stickColor=p.custom?p.stick:(team.stick||0x151d28);
  rod(stick,[.18,2.48,.84],[2.28,.2,1.13],.075,stickColor);
- rod(stick,[.18,2.48,.84],[.55,2.08,.89],.085,accent);
+ rod(stick,[.18,2.48,.84],[.60,2.024,.898],.085,accent);
  const blade=ell(stick,stickColor,[.64,.115,.12],[2.68,.16,1.13],{roughness:.35,metalness:.1});
  for(let i=0;i<6;i++){const tape=box(stick,team.tape||0xd4e0e6,[.065,.18,.22],[2.3+i*.145,.16,1.13]);tape.castShadow=false;}
  if(p.hand==='R')stick.scale.z=-1;
@@ -108,7 +108,7 @@ export function buildAthlete(view,p,team){
   box(blockerGear,trim,[.075,.46,.64],[.21,0,0],plastic);
   ell(gloveGear,team.pads||0xe4edf1,[.30,.38,.46],[0,0,0],plastic);
   for(let i=0;i<4;i++)rod(gloveGear,[.27,-.22,-.30+i*.15],[.23,.20,-.30+i*.15],.025,trim);
-  rod(stick,[1.12,1.3,.83],[2.28,.2,1.13],.15,trim);
+  rod(stick,[1.23,1.34,.985],[2.28,.2,1.13],.15,trim);
  }
  const fg=p.team===0?(team.numberColor||'#ffffff'):team.dark;
  attachLabel(torso,(p.lastName||p.name||'').toUpperCase(),fg,[-.56,2.94,0],[1.22,.32],-Math.PI/2,disposable,{size:54});
@@ -137,28 +137,24 @@ export function buildViewmodel(view){
  const rod=(g,a,b,r,c)=>view.rod(a,b,r,c,g);
  const plastic={roughness:.32,metalness:.12};
  const gloveColor=0x172637,white=0xf2f6fa;
- const armLeft=m(gear,0x225e91,[.28,.27,.67],[-.68,-.78,-.91]),armRight=m(gear,0x225e91,[.28,.27,.68],[.7,-.74,-.98]);
- armLeft.rotation.x=-.25;armRight.rotation.x=-.23;
- m(gear,gloveColor,[.24,.24,.3],[-.54,-.63,-1.40],plastic);m(gear,gloveColor,[.24,.22,.3],[.58,-.54,-1.48],plastic);
- for(let i=0;i<4;i++){m(gear,0x43576e,[.075,.10,.16],[-.72+i*.11,-.51,-1.49],plastic);m(gear,0x43576e,[.075,.10,.16],[.40+i*.11,-.44,-1.56],plastic);}
- const stick=new THREE.Group();gear.add(stick);rod(stick,[.72,-.44,-1.41],[-.12,-1.42,-3.3],.039,0x12181d);rod(stick,[-.12,-1.42,-3.3],[-.62,-1.41,-3.38],.062,0x273c48);
- for(let j=0;j<5;j++)box(stick,white,[.038,.11,.12],[-.14-j*.094,-1.41,-3.37]);
- m(keeper,white,[.33,.35,.53],[-.71,-.81,-1.10],plastic);m(keeper,white,[.33,.35,.53],[.71,-.81,-1.10],plastic);
+ const wrist=new THREE.Group();gear.add(wrist);
+ const sleeve=m(wrist,0x225e91,[.24,.23,.65],[.38,-.28,.42]);
+ sleeve.rotation.set(.47,.68,0);
+ m(wrist,gloveColor,[.23,.20,.255],[0,0,0],plastic);
+ for(let i=0;i<4;i++)m(wrist,0x43576e,[.057,.082,.12],[-.145+i*.095,.08,.132],plastic);
+ m(keeper,white,[.33,.35,.53],[-.71,-.81,-1.10],plastic);const blockerArm=m(keeper,white,[.27,.29,.66],[.71,-.81,-1.10],plastic);
+ blockerArm.rotation.set(.55,.41,0);
+ const armOffset=new THREE.Vector3(.25,-.36,.52);
  const glove=m(keeper,white,[.38,.29,.31],[-.76,-.51,-1.65],plastic);glove.rotation.z=-.45;
  for(let j=0;j<4;j++)rod(keeper,[-1.02+j*.14,-.62,-1.86],[-1.02+j*.14,-.38,-1.86],.018,0x354657);
  const blocker=box(keeper,white,[.54,.33,.18],[.70,-.48,-1.68],plastic);const blockerStripe=box(keeper,0x264a71,[.47,.08,.20],[.70,-.39,-1.70]);
- const goalieStick=new THREE.Group();keeper.add(goalieStick);rod(goalieStick,[.70,-.42,-1.45],[.15,-1.28,-3],.055,0x202c39);
- rod(goalieStick,[.43,-.91,-2.29],[.15,-1.28,-3],.095,0xe4e8eb);rod(goalieStick,[.15,-1.28,-3],[-.56,-1.28,-3],.065,0x242c31);
- return{root,gear,keeper,stick,goalieStick,armLeft,armRight,glove,blocker,blockerStripe};
+ return{root,gear,keeper,wrist,glove,blocker,blockerStripe,blockerArm,armOffset};
 }
 export function updateViewmodel(view,active,p){
- const m=view.fpModel;m.root.visible=!!active;if(!active||!p)return;const side=view.stickX||0,reach=view.stickReach||0;
- m.root.scale.x=view.hand||1;m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;m.stick.visible=false;m.goalieStick.visible=false;
+ const m=view.fpModel;m.root.visible=!!(active&&p);if(!m.root.visible)return;
+ m.root.scale.x=view.hand||1;m.gear.visible=!p.goalie&&!!p.blade;m.keeper.visible=p.goalie;
  m.root.position.y=Math.sin((p.skate||0)*2.05)*.018*Math.min(1,Math.hypot(p.vx,p.vz)/14);
- const power=view.game.charge||0;
- m.stick.rotation.y=side*.34;m.stick.rotation.x=-reach*.13-power*.16;m.stick.position.x=side*.30;
- m.armLeft.rotation.z=side*.22;m.armRight.rotation.z=side*.17;m.goalieStick.rotation.y=side*.42;m.goalieStick.position.x=side*.34;m.goalieStick.rotation.x=-reach*.11;
- m.keeper.position.y=p.butterfly?-.16:0;m.glove.position.set(-.76-(p.glove||0)*.25,-.51+(p.glove||0)*.46,-1.65-(p.glove||0)*.25);m.blocker.position.set(.70+(p.blocker||0)*.25,-.48+(p.blocker||0)*.35,-1.68);m.blockerStripe.position.copy(m.blocker.position);m.blockerStripe.position.y+=.09;
+ m.keeper.position.y=p.butterfly?-.16:0;m.glove.position.set(-.76-(p.glove||0)*.25,-.51+(p.glove||0)*.46,-1.65-(p.glove||0)*.25);m.blocker.visible=m.blockerArm.visible=m.blockerStripe.visible=!!p.blade;
 }
 export function buildCrowd(view){
  const random=(i)=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};

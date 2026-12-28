@@ -1,7 +1,7 @@
 import {openArena} from './studio.mjs?v=physics1';
 import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,trackingTarget} from './stick-control.mjs?v=physics1';
 import {MouseAcademy} from './mouse-academy.mjs?v=physics1';
-import {CompatibilityRenderer} from './fallback-render.mjs?v=physics1';
+import {CompatibilityRenderer} from './fallback-render.mjs?v=diagonal1';
 import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=crease3';
 import {installRinkUpdate} from './rink-update.mjs?v=crease3';
 import {installClubhouse} from './clubhouse-ui.mjs?v=crease3';
@@ -11,7 +11,7 @@ import {installElite} from './elite-ui.mjs?v=physics1';
 import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=studio4';
 import { installExpansion } from './expansion-ui.mjs?v=crease3';
 let expansion=null,academy=null;const mouse=new MouseStick();let track=false,rightLook=false,altLook=false,rightDistance=0,lastMouse=null,stickFacing=0,hadLock=false;
-import { RinkRenderer } from './render.mjs?v=physics1';
+import { RinkRenderer } from './render.mjs?v=diagonal1';
 import { ArenaAudio } from './audio.mjs?v=booth-8';
 import { Controls, LABELS, keyLabel, DEFAULTS } from './controls.mjs?v=physics1';
 import { RosterStore } from './roster-store.mjs?v=booth-8';
