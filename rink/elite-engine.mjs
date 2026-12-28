@@ -1,5 +1,5 @@
-import {HockeyGamePlus} from './upgrade-engine.mjs?v=puckfollow2';
-import {clamp} from './engine.mjs?v=puckfollow2';
+import {HockeyGamePlus} from './upgrade-engine.mjs?v=variety2';
+import {clamp} from './engine.mjs?v=variety2';
 import {tendency} from './development.mjs?v=shift360';
 export class EliteGame extends HockeyGamePlus {
  start(settings={},rosters){if(settings.pro)settings={...settings,pro:{line:2,morale:60,chemistry:50,...settings.pro}};
@@ -45,7 +45,7 @@ export class EliteGame extends HockeyGamePlus {
   }
   super.ai(p,dt);const form=this.settings.seasonForm?.[p.team];if(form&&!p.goalie){const f=1+((form.form||0)*.005-(form.injury?1:0)*.012);p.vx*=Math.pow(f,dt*10);p.vz*=Math.pow(f,dt*10);}}
  goalie(p,dt,skill){const dir=p.team===0?1:-1,k=this.puck,arrival=(p.x-k.x)/(k.vx||.001);p.readTimer=(p.readTimer??0)-dt;if(p.readTimer<=0){const screened=this.players.some(q=>!q.goalie&&Math.abs(q.x-p.x)<14&&Math.abs(q.z-p.z)<2);p.readTimer=screened?.22:.09;p.readZ=clamp(k.z+(arrival>0&&arrival<1?k.vz*arrival:k.z*-.35),-3.7,3.7);p.readX=-dir*(Math.abs(k.x)<35?48:49.5);p.butterfly=k.owner===null&&arrival>0&&arrival<.3&&k.y<1.4;}
- const speed=({rookie:7,pro:10,allstar:12}[this.settings.difficulty]||10)*(p.team===0?1:skill);p.vz+=clamp((p.readZ-p.z)*6-p.vz,-speed*5*dt,speed*5*dt);p.vz=clamp(p.vz,-speed,speed);p.z=clamp(p.z+p.vz*dt,-5.5,5.5);p.x+=(p.readX-p.x)*Math.min(1,dt*3);p.fx=dir;p.fz=clamp((k.z-p.z)*.025,-.5,.5);}
+ const speed=({rookie:7,pro:10,allstar:12}[this.settings.difficulty]||10)*(p.team===0?1:skill);p.vz+=clamp((p.readZ-p.z)*6-p.vz,-speed*5*dt,speed*5*dt);p.vz=clamp(p.vz,-speed,speed);p.z=clamp(p.z+p.vz*dt,-5.5,5.5);p.x+=(p.readX-p.x)*Math.min(1,dt*3);const yaw=Math.atan2(k.z-p.z,Math.max(4,(k.x-p.x)*dir)*dir);p.fx=Math.cos(yaw);p.fz=Math.sin(yaw);}
  manualGoalie(p,dt,input){const was=p.butterfly;super.manualGoalie(p,dt,input);if(was&&!p.butterfly)this.goalieRecovery=.18;if(this.goalieRecovery>0){this.goalieRecovery-=dt;p.vx*=Math.exp(-dt*7);p.vz*=Math.exp(-dt*7);}if(p.slide>0){p.vz*=Math.exp(-dt*1.0);}if(p.x<=-51.1&&p.vx<0)p.vx=0;if(Math.abs(p.z)>=12)p.vz=0;}
  update(dt,input={}){
   if(this.settings.pro&&this.mode==='play'){

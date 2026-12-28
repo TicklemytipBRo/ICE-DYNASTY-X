@@ -1,4 +1,4 @@
-import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=freeblade360';
+import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=variety2';
 export const LESSONS={
  skater:[
  ['Skate & glide','Use W A S D to build momentum. Release to glide, or hold B to stop.','move'],

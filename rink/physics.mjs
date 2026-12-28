@@ -141,7 +141,12 @@ export function stepPuck(game,dt){
     const bv=scale(sub(add(p.blade,bladeAxis(p.blade),along),add(p.prevBlade,bladeAxis(p.prevBlade),along)),1/dt);
     // Cushion gentle touches and let hard sweeps spring off the blade.
     const impact=Math.hypot(bv.x-k.vx,bv.z-k.vz),hard=clamp((impact-4)/25,0,1);
-    const hit=bounce(k,center,.145,bv,.09+.51*hard,Math.sin(b.pitch)*.48,.34-.14*hard);
+    const drawContact=game.draw?.age<.62;
+    // The referee's drop is a low-energy stick contest, not a full slapshot.
+    // Reduce the bounce only during the draw and keep normal loft in live play.
+    const receive=p.aiReceive&&p.id!==game.selected&&!p.goalie&&!drawContact;
+    const hit=bounce(k,center,.145,bv,drawContact?.14:receive?.075:.09+.51*hard,drawContact||receive?0:Math.sin(b.pitch)*.48,receive?.48:.34-.14*hard);
+    if(hit&&drawContact){k.vy=clamp(k.vy,-2,1.5);const drawSpeed=Math.hypot(k.vx,k.vz);if(drawSpeed>25){k.vx*=25/drawSpeed;k.vz*=25/drawSpeed;}}
     if(hit&&hit.impulse>.22)game.physicalTouch?.(p,hit,bv,'stick');
    }
    const equipment=p.goalie?goalieEquipment(p):[
@@ -167,7 +172,7 @@ export function stepPuck(game,dt){
   game.bounds(k,ICE.puckRadius,k.y<2.1?.77:.64);
   if(bx*k.vx<0||bz*k.vz<0){k.spin=clamp((k.spin||0)*-.45+(bx*k.vx<0?bz:-bx)*.045,-6,6);if(Math.hypot(bx,bz)>8)game.emit(k.y>2.1?'glass':'board');}
   // Above the glass is out of play; return to a neutral-zone draw.
-  if(k.y>ICE.glassHeight&&(Math.abs(k.x)>ICE.x-1||Math.abs(k.z)>ICE.z-1)){if(game.training||game.drill){k.y=ICE.glassHeight;k.vy=-Math.abs(k.vy)*.6;}else{game.whistle?.('PUCK OUT OF PLAY',{x:0,z:0});return;}}
+  if(k.y>ICE.glassHeight&&(Math.abs(k.x)>ICE.x-1||Math.abs(k.z)>ICE.z-1)){if(game.training||game.drill){k.y=ICE.glassHeight;k.vy=-Math.abs(k.vy)*.6;}else{game.whistle?.('PUCK OUT OF PLAY',{x:Math.abs(k.x)>28?Math.sign(k.x)*36:Math.abs(k.x)>9?Math.sign(k.x)*18:0,z:Math.abs(k.x)<9&&Math.abs(k.z)<5?0:Math.sign(k.z||1)*12});return;}}
   k.y=Math.max(ICE.floor,k.y);if(k.y===ICE.floor&&k.vy<0)k.vy=0;
  }
  k.spin=(k.spin||0)*Math.exp(-dt*.8);

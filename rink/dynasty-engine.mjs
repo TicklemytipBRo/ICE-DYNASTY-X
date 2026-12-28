@@ -44,7 +44,7 @@ export function mapMatchEvent(e,game,previous){
   case 'pass':return {...base,text:'Pass attempted.'};
   case 'completepass':return {...base,type:'pass',text:'Pass completed.'};
   case 'penalty':return {...base,penaltyMinutes:2,text:'Interference minor.'};
-  case 'faceoffwin':return {...base,type:'faceoff',primary:game.players[t*6]?.name,text:'Faceoff won.'};
+  case 'faceoffwin':return {...base,type:'faceoff',primary:e.playerName||player(e.player)||game.players[t*6]?.name,text:'Faceoff won.'};
   case 'shot':return {...base,type:'shot',text:'Shot attempt.'};
   default:return null;
  }

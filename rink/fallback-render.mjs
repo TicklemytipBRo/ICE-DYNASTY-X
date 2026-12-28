@@ -1,4 +1,4 @@
-import {ICE} from './physics.mjs?v=freeblade360';
+import {ICE} from './physics.mjs?v=variety2';
 import {TEAMS} from './teams.mjs?v=booth-8';
 // Optional compatibility view for devices that cannot create a WebGL context.
 export class CompatibilityRenderer {

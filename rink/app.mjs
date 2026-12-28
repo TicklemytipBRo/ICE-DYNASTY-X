@@ -1,18 +1,18 @@
 import {mountLobby} from './lobby.mjs?v=shift360';
 import {openArena} from './studio.mjs?v=shift360';
 import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,followPuckPose} from './stick-control.mjs?v=puckfollow2';
-import {MouseAcademy} from './mouse-academy.mjs?v=freeblade360';
-import {CompatibilityRenderer} from './fallback-render.mjs?v=puckfollow2';
-import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=crease3';
+import {MouseAcademy} from './mouse-academy.mjs?v=variety2';
+import {CompatibilityRenderer} from './fallback-render.mjs?v=variety2';
+import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=variety2';
 import {installRinkUpdate} from './rink-update.mjs?v=shift360';
 import {installClubhouse} from './clubhouse-ui.mjs?v=shift360';
-import { TEAMS, clamp } from './engine.mjs?v=puckfollow2';
-import { EliteGame as HockeyGame } from './elite-engine.mjs?v=puckfollow2';
+import { TEAMS, clamp } from './engine.mjs?v=variety2';
+import { EliteGame as HockeyGame } from './elite-engine.mjs?v=variety2';
 import {installElite} from './elite-ui.mjs?v=shift360';
 import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import { installExpansion } from './expansion-ui.mjs?v=shift360';
 let expansion=null,academy=null;const mouse=new MouseStick();let track=false,rightLook=false,altLook=false,rightDistance=0,lastMouse=null,stickFacing=0,hadLock=false;
-import { RinkRenderer } from './render.mjs?v=puckfollow2';
+import { RinkRenderer } from './render.mjs?v=variety2';
 import { ArenaAudio } from './audio.mjs?v=booth-8';
 import { Controls, LABELS, keyLabel, DEFAULTS } from './controls.mjs?v=physics1';
 import { RosterStore } from './roster-store.mjs?v=booth-8';
@@ -219,6 +219,7 @@ function performAction(action){
   if(action==='pause'){if(game.mode==='paused'&&modalClose===resume)resume();else showPause();return;}
   if(game.mode==='paused')return;if(game.settings.pro&&game.benchRemaining>0)return;if(action==='camera'){cameraToggle();return;}
   if(game.settings.playerMode==='goalie'){game.goalieAction(action);return;}
+  if(game.mode==='faceoff'&&action==='shoot'){game.drawFaceoff?.();return;}
   if(action==='shotType'){game.shotType=['wrist','slap','snap'][(['wrist','slap','snap'].indexOf(game.shotType)+1)%3];toast(game.shotType.toUpperCase()+' SHOT');}
   if(action==='pass')game.pass(undefined,input());if(action==='check')game.check();if(action==='switch')game.switchPlayer();if(action==='line')game.changeLine();
 }
@@ -310,7 +311,7 @@ function syncUI(){
   $('stamina-bar').style.width=`${game.stamina*100}%`;$('stamina-bar').style.background=game.stamina<.2?'#ff6a5a':'var(--lime)';
   $('shot-hud').classList.toggle('hidden',game.charge<=0);$('power-bar').style.width=`${game.charge*100}%`;
   if(game.mode==='faceoff'){
-    const n=Math.max(1,Math.ceil(game.phaseTimer));$('callout').classList.remove('hidden');$('callout-kicker').textContent=game.period>3?'SUDDEN DEATH':`PERIOD ${game.period}`;$('callout-title').textContent=n===3?'FACE OFF':String(n);$('callout-detail').textContent=game.settings.playerMode==='goalie'?'Get set. Protect your net.':game.phaseTimer<=.32?'FLICK NOW!':'The puck drops loose. Sweep your blade through it.';
+    const n=Math.max(1,Math.ceil(game.phaseTimer));$('callout').classList.remove('hidden');$('callout-kicker').textContent=game.period>3?'SUDDEN DEATH':`PERIOD ${game.period}`;$('callout-title').textContent=n===3?'FACE OFF':String(n);$('callout-detail').textContent=game.settings.playerMode==='goalie'?'Get set. Protect your net.':game.phaseTimer<=.32?'FLICK / SPACE NOW!':'Time a sweep as the puck drops. Aim left or right.';
     if(n!==lastCountdown){audio.tone(n===1?740:520,.11,'sine',.08);lastCountdown=n;}
   }else if(game.mode==='goal'){
     const team=teamPresentation(game.settings,game.lastGoal.team,TEAMS);$('callout').classList.remove('hidden');$('callout-kicker').textContent=`${team.city.toUpperCase()} SCORES`;$('callout-title').textContent='GOOOAL!';$('callout-detail').textContent=`${game.lastGoal.scorerName} · ${teamPresentation(game.settings,0,TEAMS).short} ${game.score[0]}  –  ${game.score[1]} ${TEAMS[away].short}`;

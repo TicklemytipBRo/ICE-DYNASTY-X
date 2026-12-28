@@ -1,10 +1,10 @@
-import {ICE,bladeTarget} from './physics.mjs?v=freeblade360';
-import {HockeyGame,clamp} from './engine.mjs?v=puckfollow2';
+import {ICE,bladeTarget} from './physics.mjs?v=variety2';
+import {HockeyGame,clamp} from './engine.mjs?v=variety2';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {
  start(settings={},rosters=null){
-  this.pendingHit=null;this.saveClip=null;this.savePending=false;this.drawSide=0;this.training=null;this.customPlayer=null;this.penalties=[];this.ruleMessage='';this.icing=null;this.faceoffTap=null;this.shotType='wrist';this.aimZ=0;this.aimHeight=1.8;this.replayFrames=[];this.replay=null;this.drill=null;this.lastPass=null;this.diveTime=0;
+  this.pendingHit=null;this.saveClip=null;this.savePending=false;this.lastSaveReplay=-Infinity;this.drawSide=0;this.training=null;this.customPlayer=null;this.penalties=[];this.ruleMessage='';this.icing=null;this.faceoffTap=null;this.shotType='wrist';this.aimZ=0;this.aimHeight=1.8;this.replayFrames=[];this.replay=null;this.drill=null;this.lastPass=null;this.diveTime=0;
   super.start(settings,rosters);this.matchType=settings.matchType??'exhibition';
   if(settings.customPlayer?.enabled){this.customPlayer={...settings.customPlayer};this.applyCustom();}else this.customPlayer=null;
   if(['shootout','goaliePractice','shooting','passing','skating'].includes(this.matchType)){
@@ -38,7 +38,7 @@ export class HockeyGamePlus extends HockeyGame {
  freezeContact(p){if(this.training){this.puck.vx=this.puck.vz=this.puck.vy=0;return true;}if(this.drill?.type==='goaliePractice'){this.finishAttempt(false);return true;}return super.freezeContact(p);}
  goalieAction(action){if(action==='dive'&&this.mode==='play'&&this.settings.playerMode==='goalie'&&this.stamina>.4){const p=this.players[5];p.slide=.45;p.diving=true;p.vz=(this.lastInput?.x<0?-1:1)*17;this.stamina-=.4;this.diveTime=.45;this.emit('slide');return true;}return super.goalieAction(action);}
  manualGoalie(p,dt,input){super.manualGoalie(p,dt,input);if(this.diveTime>0){this.diveTime-=dt;p.butterfly=false;p.diving=this.diveTime>0;}}
- updatePuck(dt){const saves=this.stats.saves[0]+this.stats.saves[1];const old={x:this.puck.x,z:this.puck.z,lastOwner:this.puck.lastOwner};super.updatePuck(dt);if(!this.training&&!this.drill&&this.settings.replays!==false&&this.mode==='play'&&this.stats.saves[0]+this.stats.saves[1]>saves&&this.replayFrames.length>15){this.saveClip=[...this.replayFrames.slice(-80),this.capture()];this.savePending=true;}if(this.puck.lastOwner!==old.lastOwner&&this.icing?.team!==this.puck.lastTeam)this.icing=null;if(this.mode!=='play')return;
+ updatePuck(dt){const saves=this.stats.saves[0]+this.stats.saves[1];const old={x:this.puck.x,z:this.puck.z,lastOwner:this.puck.lastOwner};super.updatePuck(dt);if(!this.training&&!this.drill&&this.settings.replays!==false&&this.mode==='play'&&this.stats.saves[0]+this.stats.saves[1]>saves&&this.replayFrames.length>15&&this.elapsed-(this.lastSaveReplay??-Infinity)>15){this.lastSaveReplay=this.elapsed;this.saveClip=[...this.replayFrames.slice(-80),this.capture()];this.savePending=true;}if(this.puck.lastOwner!==old.lastOwner&&this.icing?.team!==this.puck.lastTeam)this.icing=null;if(this.mode!=='play')return;
   const k=this.puck;
   if(this.settings.rules&&!this.drill){const team=k.owner!==null?this.players[k.owner].team:k.lastTeam;if(team!==null&&team!==undefined){const dir=team===0?1:-1;
    if(old.x*dir<=22&&k.x*dir>22&&this.players.some(p=>p.active!==false&&p.team===team&&!p.goalie&&p.id!==k.lastOwner&&p.x*dir>23)){this.whistle('OFFSIDE',{x:18*dir,z:Math.sign(k.z||1)*12});return;}
@@ -104,7 +104,7 @@ export class HockeyGamePlus extends HockeyGame {
   }
   const prev=this.mode;super.update(dt,{...input,aim:this.aimZ});
   if(prev==='faceoff'&&this.mode==='play'){
-   this.drawSide=0;// Faceoff stays loose. The first actual blade touch decides the draw.
+   this.drawSide=0;// The first actual blade touch wins the timed faceoff contest.
    this.puck.owner=null;this.ruleMessage='';
   }
   if(this.mode==='play'){this.recordTime=(this.recordTime??0)+dt;if(this.recordTime>=1/60){this.recordTime=0;this.replayFrames.push(this.capture());if(this.replayFrames.length>180)this.replayFrames.shift();}}

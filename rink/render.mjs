@@ -1,12 +1,12 @@
 import {mascotTick} from './mascot.mjs?v=shift360';
-import {ICE} from './physics.mjs?v=freeblade360';
+import {ICE} from './physics.mjs?v=variety2';
 import {net,decorate,score} from './studio.mjs?v=shift360';
 import {screenPuckIndicator} from './stick-control.mjs?v=puckfollow2';
 import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=shift360';
 import {ArenaDetail} from './arena-detail.mjs?v=shift360';
 import {teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import * as THREE from './vendor/three.module.js';
-import { TEAMS, clamp } from './engine.mjs?v=puckfollow2';
+import { TEAMS, clamp } from './engine.mjs?v=variety2';
 const UP=new THREE.Vector3(0,1,0);
 export class RinkRenderer {
   constructor(container,game){
