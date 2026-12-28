@@ -13,7 +13,7 @@ export class HockeyGamePlus extends HockeyGame {
  }
  switchPlayer(){if(this.drill&&this.drill.type!=='passing')return;super.switchPlayer();}
  changeLine(team=0){if(this.drill)return false;return super.changeLine(team);}
- applyCustom(){const p=this.players[this.settings.playerMode==='goalie'?5:0];if(!p||!this.customPlayer)return;Object.assign(p,{...this.customPlayer,custom:true,nhlId:-1,lastName:this.customPlayer.name,role:p.goalie?'G':'C'});this.selected=p.id;this.rosterVersion++;}
+ applyCustom(){const p=this.players[this.proSlot?.()??(this.settings.playerMode==='goalie'?5:0)];if(!p||!this.customPlayer)return;Object.assign(p,{...this.customPlayer,custom:true,nhlId:-1,lastName:this.customPlayer.name,role:p.goalie?'G':['C','LW','RW','LD','RD'][p.slot]});this.selected=p.id;this.rosterVersion++;}
  assignLine(team){super.assignLine(team);if(team===0&&this.customPlayer&&!this.onBench)this.applyCustom();}
  faceoff(announce=true,zone={x:0,z:0}){super.faceoff(announce,zone);this.faceoffTap=null;this.icing=null;this.applyPenalties();}
  applyPenalties(){for(const p of this.players)p.active=!(this.penalties??[]).some(n=>n.id===p.id&&n.time>0);if(!this.settings.pro&&this.players[this.selected]?.active===false)this.selected=this.players.find(p=>p.team===0&&!p.goalie&&p.active)?.id??5;}
@@ -110,4 +110,5 @@ export class HockeyGamePlus extends HockeyGame {
   if(this.mode==='play'){this.recordTime=(this.recordTime??0)+dt;if(this.recordTime>=1/60){this.recordTime=0;this.replayFrames.push(this.capture());if(this.replayFrames.length>180)this.replayFrames.shift();}}
  }
 }
+
 

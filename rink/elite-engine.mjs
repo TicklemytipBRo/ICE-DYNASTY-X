@@ -1,11 +1,14 @@
-import {HockeyGamePlus} from './upgrade-engine.mjs?v=variety2';
+import {HockeyGamePlus} from './upgrade-engine.mjs?v=procareer1';
 import {clamp} from './engine.mjs?v=variety2';
 import {tendency} from './development.mjs?v=shift360';
 export class EliteGame extends HockeyGamePlus {
  start(settings={},rosters){if(settings.pro)settings={...settings,pro:{line:2,morale:60,chemistry:50,...settings.pro}};
- this.benchRemaining=0;this.changing=false;this.benchWide=false;this.proStats={ice:0,goals:0,assists:0,shots:0,saves:0,hits:0,passes:0};this.assistTouch=null;super.start(settings,rosters);this.proId=settings.playerMode==='goalie'?5:0;this.shiftRemaining=this.shiftLength;
- if(settings.pro){this.lineIndex[0]=settings.pro.line-1;this.assignLine(0);}this.benchRemaining=0;this.goalieRecovery=0;}
- initialSelected(){return this.settings.pro?this.settings.playerMode==='goalie'?5:0:super.initialSelected();}
+ this.benchRemaining=0;this.changing=false;this.benchWide=false;this.proStats={ice:0,goals:0,assists:0,shots:0,saves:0,hits:0,passes:0,blocks:0,penalties:0,plusMinus:0};this.assistTouch=null;super.start(settings,rosters);this.proId=this.proSlot();this.shiftRemaining=this.shiftLength;
+ if(settings.pro){this.lineIndex[0]=settings.pro.line-1;this.assignLine(0);}this.benchRemaining=0;this.goalieRecovery=0;if(settings.pro?.energy!==undefined)this.stamina=clamp(settings.pro.energy,.28,1);}
+ proSlot(){return this.settings.playerMode==='goalie'?5:({C:0,LW:1,RW:2,D:3,LD:3,RD:4}[this.settings.customPlayer?.position]??0);}
+ initialSelected(){return this.settings.pro?this.proSlot():super.initialSelected();}
+ emit(type,data={}){if(this.settings?.pro&&this.proStats&&!this.onBench&&data.player===this.proId){if(type==='block')this.proStats.blocks++;if(type==='penalty')this.proStats.penalties+=2;}super.emit(type,data);}
+ physicalTouch(p,hit,velocity,kind){if(this.settings.pro&&kind==='stick'&&p.team===1)this.assistTouch=null;return super.physicalTouch(p,hit,velocity,kind);}
  switchPlayer(){if(this.settings.pro){this.selected=this.proId;this.emit('prohint',{message:'Player lock is on. Earn your own shift.'});return;}super.switchPlayer();}
  get onBench(){return !!(this.settings.pro&&this.benchRemaining>0);}
  get shiftLength(){return [0,50,43,36,30][this.settings.pro?.line||2];}
@@ -17,15 +20,15 @@ export class EliteGame extends HockeyGamePlus {
  enterBench(){
   this.changing=false;this.benchRemaining=10+(this.settings.pro.line||2)*4;
   this.lineIndex[0]=(this.lineIndex[0]+1)%4;
-  this.players[0].custom=false;this.assignLine(0);this.swapAtGate();
+  this.players[this.proId].custom=false;this.assignLine(0);this.swapAtGate();
   this.emit('bench');
  }
  swapAtGate(){
-  const p=this.players[0];
+  const p=this.players[this.proId];
   Object.assign(p,{x:-9,z:-26,vx:0,vz:5,blade:null,prevBlade:null,aiBlade:null,strike:null,aiSwing:0});
   this.charge=0;this.assistTouch=null;this.lastPass=null;
   this.replayFrames=[];this.savePending=false;
-  if(this.puck.lastOwner===0)this.puck.lastOwner=null;
+  if(this.puck.lastOwner===this.proId)this.puck.lastOwner=null;
  }
  benchReplay(){
   if(!this.onBench||this.mode!=='play'||this.replayFrames.length<10)return;
@@ -35,7 +38,7 @@ export class EliteGame extends HockeyGamePlus {
  pass(p=this.players[this.selected],input){return super.pass(p,input);}
  shoot(power,p=this.players[this.selected],aim){return super.shoot(power,p,aim);}
  check(p=this.players[this.selected]){const ok=super.check(p);if(ok&&this.settings.pro&&p.id===this.proId)this.proStats.hits++;return ok;}
- goal(team){if(this.settings.pro&&!this.onBench&&team===0){if(this.puck.lastOwner===this.proId)this.proStats.goals++;else if(this.assistTouch&&this.elapsed-this.assistTouch.time<8)this.proStats.assists++;}this.assistTouch=null;super.goal(team);}
+ goal(team){if(this.settings.pro&&!this.onBench&&this.mode==='play'&&this.proId!==5&&this.players[this.proId]?.active!==false&&!this.penalties?.length)this.proStats.plusMinus+=team===0?1:-1;if(this.settings.pro&&!this.onBench&&team===0&&this.mode==='play'){if(this.puck.lastOwner===this.proId)this.proStats.goals++;else if(this.assistTouch&&this.elapsed-this.assistTouch.time<8)this.proStats.assists++;}this.assistTouch=null;super.goal(team);}
  move(p,ax,az,dt,speed){const attrs=this.settings.pro?.attributes;super.move(p,ax,az,dt,attrs&&p.id===this.proId&&!this.onBench?(speed??16)*(1+(attrs.skating-65)*.005)*(.83+.17*this.stamina)*(this.settings.pro.hurt ? .88 : 1)*(1+(this.settings.pro.morale-50)*.001):speed);}
  ai(p,dt){
   const pro=this.settings.pro;
@@ -62,11 +65,11 @@ export class EliteGame extends HockeyGamePlus {
     this.shiftRemaining-=dt;this.proStats.ice+=dt;
     if(this.shiftRemaining<=0)this.changing=true;
     if(this.changing){
-     const p=this.players[0],dx=-9-p.x,dz=-26-p.z,n=Math.hypot(dx,dz);
+     const p=this.players[this.proId],dx=-9-p.x,dz=-26-p.z,n=Math.hypot(dx,dz);
      if(n<2.8||this.shiftRemaining< -7){this.enterBench();input={};}
      else input={x:dx/n,z:dz/n,lookYaw:Math.atan2(dz,dx)};
     }
-   }
+   }else if(this.proId===5){this.proStats.ice+=dt;}
   }
   super.update(dt,input);
   if(this.settings.pro){
@@ -78,4 +81,5 @@ export class EliteGame extends HockeyGamePlus {
   }
  }
 }
+
 

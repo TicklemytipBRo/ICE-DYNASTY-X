@@ -36,25 +36,37 @@ function launch(){
  const teams=[home,away],rosters=teams.map(t=>gamecastRoster(t));
  const token=crypto.randomUUID?.()||String(Date.now())+Math.random();
  const config={token,teams,fixture:[...fixture],gameIndex:state.seasonGames,homeCode:TEAMS[home],awayCode:TEAMS[away],rosters,role:$('dxRole').value,difficulty:$('dxDifficulty').value,periodLength:+$('dxPeriod').value,quality:$('dxQuality').value,chemistry:getChem(),day:state.seasonDay,year:state.year};
- active={config,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
- $('dxFixture').textContent=TEAMS[fixture[1]]+' @ '+TEAMS[fixture[0]]+' · Game '+(state.seasonGames+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=schedule1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));
+ openArena(config);
 }
+function openArena(config,onResult=null){
+ if(active)return false;
+ const fixture=config.fixture;
+ active={config,onResult,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
+ $('dxExit').textContent=config.career?'Return to Be a Pro':'Return to franchise';
+ $('dxFixture').textContent=TEAMS[fixture[1]]+' @ '+TEAMS[fixture[0]]+' · '+(config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=procareer1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
+}
+window.dxOpenCareer=(config,onResult)=>openArena({...config,token:crypto.randomUUID?.()||String(Date.now())+Math.random(),career:true},onResult);
 function closeArena(force=false){
- if(!active)return;if(!active.settled&&!force&&!confirm('Leave this unfinished match? No result or coins will be recorded.'))return;
+ if(!active)return;if(!active.settled&&!force&&!confirm('Leave this unfinished match? No result or progress will be recorded.'))return;
  $('dxFrameHost').replaceChildren();arena.hidden=true;document.body.classList.remove('dx-in-arena');active=null;
 }
-$('dxExit').onclick=()=>{const settled=active?.settled;closeArena();if(settled)show('season');};
+$('dxExit').onclick=()=>{const settled=active?.settled,career=active?.config.career;closeArena();if(settled)show(career?'beapro':'season');};
 window.addEventListener('message',e=>{
  if(!active||e.origin!==location.origin||e.source!==active.frame?.contentWindow)return;
  const msg=e.data;if(!msg||typeof msg!=='object')return;
  if(msg.type==='DX_READY'){active.frame.contentWindow.postMessage({type:'DX_INIT',config:active.config},location.origin);return;}
  if(msg.token!==active.config.token)return;
- if(msg.type==='DX_EXIT'){const settled=active.settled;closeArena(settled);if(settled)show('season');return;}
+ if(msg.type==='DX_EXIT'){const settled=active.settled,career=active.config.career;closeArena(settled);if(settled)show(career?'beapro':'season');return;}
  if(msg.type==='DX_RESULT')settle(msg);
 });
 function settle(msg){
  if(active.settled)return;const c=active.config;
+ if(c.career){
+  const r=msg.result;if(!r||!Array.isArray(r.score)||r.score.length!==2||r.score.some(n=>!Number.isInteger(n)||n<0||n>200)||r.score[0]===r.score[1]||!r.personal)return;
+  if(active.onResult?.(r,c)!==true)return;
+  active.settled=true;active.frame.contentWindow.postMessage({type:'DX_ACK',token:c.token},location.origin);toast('Career game recorded.');return;
+ }
  if(c.year!==state.year||c.day!==state.seasonDay||c.gameIndex!==state.seasonGames||c.teams[0]!==state.userTeam||state.phase!=='regular'||JSON.stringify(c.fixture)!==JSON.stringify(nextFixture()))return;
  const result=msg.result;if(!result||!Array.isArray(result.score)||result.score.length!==2||result.score.some(x=>!Number.isInteger(x)||x<0||x>200)||result.score[0]===result.score[1])return;
  const [home,away]=c.fixture,hg=result.score[c.teams.indexOf(home)],ag=result.score[c.teams.indexOf(away)],events=(Array.isArray(result.events)?result.events:[]).slice(0,1800).filter(e=>[0,1].includes(e.team)&&typeof e.type==='string').map((e,i)=>{
@@ -128,7 +140,7 @@ function toolRow(withSave){
  b.onclick=()=>click(b);row.append(b);return b;
  }
  add('QUICK 3D ARENA',()=>window.open('./rink/?v=schedule1','_blank','noopener'),'#79f1ca');
- add('BE A PRO 3D',()=>window.open('./rink/?v=schedule1&career=1','_blank','noopener'),'#79f1ca');
+ add('BE A PRO 3D',()=>window.openBapCareer?.(),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
  const b=add(label,()=>window.open('./rink/?v=schedule1&edit='+id,'_blank','noopener'));
  b.title='Opens Quick Match in a new tab. Save your design there.';
@@ -150,4 +162,5 @@ if(nav){
  const saveBtn=document.createElement('button');saveBtn.className='tab dx-tab';saveBtn.textContent='SAVE GAME';saveBtn.onclick=()=>saveRun(saveBtn);nav.prepend(saveBtn);
 }
 })();
+
 
