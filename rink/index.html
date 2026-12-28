@@ -27,7 +27,7 @@
         </div>
         <label class="player-select"><span id="player-select-label">STARTING SKATER</span><select id="home-player" aria-label="Choose your starting player"><option>Loading roster…</option></select></label><div class="settings"><label>DIFFICULTY<select id="difficulty"><option value="rookie">Rookie</option><option value="pro" selected>Pro</option><option value="allstar">All-Star</option></select></label><label>PERIOD LENGTH<select id="period-length"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label></div>
         <button class="secondary" id="arena-studio" style="width:100%;margin:8px 0">ARENA CUSTOMIZER</button><button id="start" class="primary" disabled>DROP THE PUCK <svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 5 11 7-11 7Z"/></svg></button>
-        <div class="academy-entry"><label for="academy-role">MOUSE SKILLS ACADEMY</label><select id="academy-role"><option value="skater">Skater tutorial</option><option value="goalie">Goalie tutorial</option></select><button id="academy-start" class="secondary" disabled>START TUTORIAL</button></div><div class="card-note"><span id="mode-note">YOU ATTACK RIGHT</span><span>3 PERIODS + OVERTIME</span></div><div class="sync-summary"><button id="all-rosters">NHL PLAYER DIRECTORY</button><button id="sync-now">SYNC</button><span id="roster-status" aria-live="polite">Loading all 32 rosters…</span></div>
+        <div class="academy-entry"><label for="academy-role">MOUSE SKILLS ACADEMY</label><select id="academy-role"><option value="skater">Skater tutorial</option><option value="goalie">Goalie tutorial</option><option value="skater-free">Free skate &amp; shooting</option><option value="goalie-free">Free goalie practice</option></select><button id="academy-start" class="secondary" disabled>START PRACTICE</button></div><div class="card-note"><span id="mode-note">YOU ATTACK RIGHT</span><span>3 PERIODS + OVERTIME</span></div><div class="sync-summary"><button id="all-rosters">NHL PLAYER DIRECTORY</button><button id="sync-now">SYNC</button><span id="roster-status" aria-live="polite">Loading all 32 rosters…</span></div>
       </div>
       <div class="menu-links"><button class="controls-link" id="how-to">Customize controls <span>?</span></button><button class="controls-link" id="replay-intro">Replay intro <span>▶</span></button></div>
       <div class="menu-footer"><span>ICE DYNASTY X / ARENA</span><span>UNOFFICIAL FAN GAME · NHL ROSTER DATA</span></div>
@@ -38,7 +38,7 @@
       <div id="callout" class="callout hidden" aria-live="polite"><span id="callout-kicker"></span><strong id="callout-title"></strong><p id="callout-detail"></p></div>
       <div class="player-hud"><div class="player-role" id="player-role">C</div><div><div class="player-title"><b id="player-number">#29</b><strong id="player-name"></strong><span id="possession">GET THE PUCK</span></div><div class="stamina"><i id="stamina-bar"></i></div></div></div>
       <div class="shot-hud hidden" id="shot-hud"><span>SHOT POWER</span><div><i id="power-bar"></i></div><small id="shot-release-hint">Release SPACE to shoot</small></div>
-      <div id="dxReticle" aria-hidden="true"><i></i></div><div class="dx-mouse-hint">Scroll to tilt · Hold middle to deke · Right drag to look</div><div id="puck-beacon" class="hidden"><i></i><span>PUCK</span></div><div id="stick-status"><small id="blade-degrees"></small><b id="stick-label">STICK CONTROL</b><div class="stick-grid"><i id="stick-point"></i></div></div><div id="academy-panel" class="hidden"><small id="academy-counter"></small><h3 id="academy-title"></h3><p id="academy-detail"></p><div class="academy-buttons"><button id="academy-next" disabled>NEXT</button><button id="academy-retry">RETRY</button><button id="academy-skip">SKIP</button><button id="academy-exit">EXIT</button></div></div><div class="bottom-actions"><select id="camera-select" aria-label="Camera angle"></select><button id="track-toggle">TRACK: ON</button><button id="camera">CAMERA <span>Broadcast</span></button><button id="help-game">CONTROLS <kbd>?</kbd></button></div>
+      <div id="dxReticle" aria-hidden="true"><i></i></div><div class="dx-mouse-hint">Mouse moves blade · Scroll pitches blade · Right drag turns view</div><div id="puck-beacon" class="hidden"><i></i><span>PUCK</span></div><div id="stick-status"><small id="blade-degrees"></small><b id="stick-label">STICK CONTROL</b><div class="stick-grid"><i id="stick-point"></i></div></div><div id="academy-panel" class="hidden"><small id="academy-counter"></small><h3 id="academy-title"></h3><p id="academy-detail"></p><div class="academy-buttons"><button id="academy-next" disabled>NEXT</button><button id="academy-retry">RETRY</button><button id="academy-skip">SKIP</button><button id="academy-exit">EXIT</button></div></div><div class="bottom-actions"><select id="camera-select" aria-label="Camera angle"></select><button id="track-toggle">TRACK: ON</button><button id="camera">CAMERA <span>Broadcast</span></button><button id="help-game">CONTROLS <kbd>?</kbd></button></div>
       <div class="keyboard-hints" id="key-hints"><span><kbd>W A S D</kbd> Skate</span><span><kbd>SPACE</kbd> Hold to shoot</span><span><kbd>X</kbd> Pass</span><span><kbd>E</kbd> Check</span><span><kbd>Q</kbd> Switch</span><span><kbd>SHIFT</kbd> Sprint</span></div>
     </section>
     <div id="touch-controls" class="hidden"><div id="joystick" aria-label="Drag to skate"><div id="joystick-knob"></div><span>SKATE</span></div><div class="touch-buttons"><button data-touch="switch" class="touch-small">SWITCH</button><button data-touch="sprint" class="touch-small">SPRINT</button><button data-touch="check">CHECK</button><button data-touch="pass">PASS</button><button data-touch="shoot" class="touch-shot">SHOOT</button></div></div>
@@ -52,7 +52,7 @@
     <div id="loading"><div class="wordmark">DYNASTY<span>X</span></div><span>PREPARING THE ICE</span><i></i></div>
     <noscript>This game needs JavaScript enabled to run.</noscript>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=studio4"></script>
+  <script type="module" src="./bootstrap.mjs?v=physics1"></script>
 <script>
 (()=>{
 const get=id=>document.getElementById(id),key='dx.quickSetup.1',fields=['home-team','away-team','difficulty','period-length'];
@@ -80,6 +80,7 @@ function ready(){
  get(data[4]?'mode-goalie':'mode-skater').click();
  }
  }catch{}
+ if(params.has('practice')){get('skip-intro').click();get('academy-role').scrollIntoView({block:'center'});get('academy-role').focus();}
  const editor=params.get('edit');
  if(editor==='arena'||editor==='team'){
  get('skip-intro').click();

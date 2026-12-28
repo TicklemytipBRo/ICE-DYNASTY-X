@@ -5,9 +5,10 @@ export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERAS=[['first','First person'],['chase','Over shoulder'],['follow','Puck follow'],['broadcast','Broadcast'],['overhead','Overhead']];
 export class MouseStick {
  constructor(){this.sensitivity=1;this.angle=0;this.reset();}
- reset(){this.side=0;this.reach=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
+ reset(){this.side=0;this.reach=0;this.twist=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
+ rotate(dx){this.twist=wrapAngle(this.twist+dx*this.sensitivity*.012);}
  tilt(direction){this.angle=clamp(this.angle+Math.sign(direction)*5,-35,60);}
- pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,stickLift:clamp((this.reach-.3)/.7+this.angle/60,0,1),stickArmed:this.armed};}
+ pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,stickLift:clamp((this.angle-28)/32+Math.max(0,this.reach-.80)*.25,0,1),stickArmed:this.armed};}
  move(dx,dy,time=performance.now()){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
   const sx=clamp(dx*this.sensitivity/105,-1.7,1.7),sy=clamp(-dy*this.sensitivity/110,-1.7,1.7);
@@ -40,22 +41,10 @@ export function aimFromBlade(p,side,lift){
 // A gesture triggers the same pass/shot events, physics, stats and rewards as
 // keyboard controls; never create an extra shot or score directly.
 export function performStickGesture(game,gesture){
- const p=game.players[game.selected];
- if(!p||!gesture||!['play','faceoff'].includes(game.mode))return false;
- if(game.mode==='faceoff'){if(p.goalie)return false;game.drawSide=gesture.side;return !!game.drawFaceoff?.();}
- if(p.active===false||p.stun>0)return false;
- if(game.puck.owner!==p.id){
-  if(gesture.type==='shot')return p.goalie?game.goalieAction('poke'):!!game.stickPoke?.(p);
-  return false;
- }
- if(gesture.type==='pass'){
-  const d=stickDirection(p,gesture.type==='pass'?gesture.side:gesture.side*.6,gesture.type==='pass'?.24:1);
-  return game.pass(p,{...d,power:gesture.power,lift:gesture.lift,mouseGesture:true});
- }
- const aim=aimFromBlade(p,gesture.side,gesture.lift);
- if(game.lastInput?.manualContact)aim.z=gesture.side*4.55-p.z*.08;game.aimZ=aim.z;game.aimHeight=aim.height;game.charge=0;
- game.mouseShot={power:gesture.power,lift:gesture.lift};
- try{return game.shoot(gesture.power,p,aim.z);}finally{game.mouseShot=null;}
+ // Gesture detection is retained for the faceoff timing indicator only.
+ // The puck never receives an impulse from a gesture event.
+ if(game.mode==='faceoff'&&gesture&&!game.players[game.selected]?.goalie){game.drawSide=gesture.side;return !!game.drawFaceoff?.();}
+ return false;
 }
 // Projected camera coordinates (x,y,z) are enough to place an accessible puck
 // indicator at its actual screen point, or on the nearest screen edge.

@@ -1,3 +1,4 @@
+import {ICE} from './physics.mjs?v=physics1';
 import * as T from './vendor/three.module.js';
 import {clubLogo} from './team-builder.mjs?v=studio4';
 const $=id=>document.getElementById(id);
@@ -38,13 +39,13 @@ export function score(v){
  const g=v.game,t=Math.max(0,Math.ceil(g.clock||0)),key=[t,g.period,...g.score].join();if(key===v.scoreKey)return;v.scoreKey=key;const c=v.scoreTex.image,x=c.getContext('2d');x.fillStyle='#051226';x.fillRect(0,0,768,320);x.textAlign='center';x.fillStyle=cfg.frame;x.font='bold 44px Arial';x.fillText(v.homeName+'     •     PERIOD '+g.period+'     •     AWAY',384,62);x.fillStyle='white';x.font='900 146px Arial';x.fillText(g.score.join('  –  '),384,207);x.fillStyle='#ffd67a';x.font='bold 70px monospace';x.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),384,292);v.scoreTex.needsUpdate=true;
 }
 export function net(v,s){
- const point=(u,h)=>{const a=u*Math.PI;return [s*(52+(4.1-1.25*h)*Math.sin(a)),.12+3.38*h,-5*Math.cos(a)]};
+ const point=(u,h)=>{const a=u*Math.PI;return [s*(ICE.goalX+(ICE.goalDepth-.80*h)*Math.sin(a)),.12+(ICE.goalHeight-.12)*h,-ICE.goalHalf*Math.cos(a)]};
  const lines=[],rod=(a,b,r=.09,c=0xe21832)=>v.rod(a,b,r,c);
  for(const u of [0,1])rod(point(u,0),point(u,1),.15);
  rod(point(0,1),point(1,1),.15);rod(point(.5,0),point(.5,1),.09,0xfafafa);
  for(let i=0;i<48;i++){const a=i/48,b=(i+1)/48;rod(point(a,0),point(b,0),.18,0xf7f8fc);rod(point(a,1),point(b,1),.075,0xf7f8fc);
  for(let j=0;j<13;j++){const h=j/13,k=(j+1)/13;lines.push(...point(a,h),...point(b,k),...point(b,h),...point(a,k));}
- const q=point(a,1);lines.push(...q,52*s,3.5,q[2]);}
- for(let i=1;i<12;i++){const x=i/12,z=5*Math.sqrt(1-x*x);lines.push(s*(52+2.85*x),3.5,z,s*(52+2.85*x),3.5,-z);}
+ const q=point(a,1);lines.push(...q,ICE.goalX*s,ICE.goalHeight,q[2]);}
+ for(let i=1;i<12;i++){const x=i/12,z=ICE.goalHalf*Math.sqrt(1-x*x);lines.push(s*(ICE.goalX+(ICE.goalDepth-.8)*x),ICE.goalHeight,z,s*(ICE.goalX+(ICE.goalDepth-.8)*x),ICE.goalHeight,-z);}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));v.scene.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.84})));
 }

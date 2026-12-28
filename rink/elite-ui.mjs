@@ -1,5 +1,5 @@
 import {TEAMS} from './teams.mjs?v=booth-8';
-import {photoInput} from './studio.mjs';
+import {photoInput} from './studio.mjs?v=physics1';
 import {clubLogo,PACKS,defaultTeam,teamPack,teamPresentation} from './team-builder.mjs?v=studio4';
 import {newPro,proFixture,objective,recordPro,signPro,nextProYear,trainPro,upgradePro,chooseInterview,PRO_KEY} from './pro-career.mjs?v=booth-8';
 import {Zamboni} from './zamboni.mjs?v=booth-8';
