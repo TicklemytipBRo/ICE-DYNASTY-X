@@ -70,9 +70,15 @@ export function screenPuckIndicator(ndcX,ndcY,depth,width,height,margin=45,local
  return {x:w+x/m,y:h+y/m,off:true,behind:depth<=0,angle:Math.atan2(y,x)*180/Math.PI+90};
 }
 export function trackingTarget(game,p){
- const k=game.puck,own=k.owner===p.id,dx=k.x-p.x,dz=k.z-p.z,dist=Math.hypot(dx,dz);
- if(p.goalie){return {yaw:Math.atan2(dz,Math.max(3,dx)),pitch:clamp(Math.atan2(k.y-3.3,Math.max(6,dist))-.06,-.70,-.09)};}
- if(own){const net=Math.atan2(-p.z,Math.max(3,52-p.x)),blade=Math.atan2(dz,dx);return {yaw:net+wrapAngle(blade-net)*.22,pitch:-.46};}
- return {yaw:dist>.25?Math.atan2(dz,dx):Math.atan2(p.fz,p.fx),pitch:clamp(Math.atan2(k.y-3.7,Math.max(2,dist))-.10,-1.03,-.14)};
+ const k=game.puck,dx=k.x-p.x,dz=k.z-p.z,dist=Math.hypot(dx,dz);
+ const eye=p.goalie?(p.butterfly?2.7:3.76):3.74;
+ // Look at the actual loose puck, including to either side and behind the net.
+ return {yaw:dist>.25?Math.atan2(dz,dx):Math.atan2(p.fz,p.fx),pitch:clamp(Math.atan2(k.y-eye,Math.max(.45,dist))-.06,-1.25,.65)};
 }
-
+// Return a single shared heading for the camera, player and body-relative stick.
+// The caller retains manual skating inputs and can temporarily override with free look.
+export function followPuckPose(game,p,view,dt,enabled,freeLook=false){
+ if(!enabled||freeLook||!p||p.active===false||game.onBench||game.changing||game.zamboni)return null;
+ const target=trackingTarget(game,p),blend=1-Math.exp(-Math.max(0,dt)*8);
+ return {yaw:wrapAngle(view.yaw+wrapAngle(target.yaw-view.yaw)*blend),pitch:view.pitch+(target.pitch-view.pitch)*blend};
+}

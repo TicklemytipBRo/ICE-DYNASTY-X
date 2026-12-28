@@ -215,7 +215,7 @@ export class HockeyGame {
     const ax=-(input.z??0),az=input.x??0,speed=p.butterfly?5.2:10.5;
     p.vx+=(ax*speed-p.vx)*Math.min(1,dt*(Math.abs(ax)>.05?10:3));
     if(p.slide<=0)p.vz+=(az*speed-p.vz)*Math.min(1,dt*(Math.abs(az)>.05?9:3));
-    p.x=clamp(p.x+p.vx*dt,-51.0,-37.5);p.z=clamp(p.z+p.vz*dt,-12,12);p.fx=1;p.fz=0;p.skate+=Math.hypot(p.vx,p.vz)*dt;
+    p.x=clamp(p.x+p.vx*dt,-51.0,-37.5);p.z=clamp(p.z+p.vz*dt,-12,12);const yaw=input.puckFollow&&Number.isFinite(input.lookYaw)?input.lookYaw:0;p.fx=Math.cos(yaw);p.fz=Math.sin(yaw);p.skate+=Math.hypot(p.vx,p.vz)*dt;
     p.glove=clamp((p.glove||0)+dt*(input.glove?7:-5),0,1);p.blocker=clamp((p.blocker||0)+dt*(input.blocker?7:-5),0,1);p.shootingHand=input.hand||1;
   }
   updateBlades(dt,input){
