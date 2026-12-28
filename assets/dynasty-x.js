@@ -73,12 +73,22 @@ const nav=document.querySelector('#tabs');if(nav){const b=document.createElement
 const logo=document.querySelector('.brand');if(logo)logo.innerHTML='ICE <b>DYNASTY</b> <em>X</em>';
 const sub=document.querySelector('.brandLockup .sub');if(sub)sub.textContent='Franchise · Arena · Ultimate Team';
 const checkpoint='ice.dx.manual.v1';
+function showSlot(){
+ const label=$('startSaveLabel');
+ if(!label)return;
+ let saved=false;
+ try{saved=!!localStorage.getItem(checkpoint)}catch{}
+ label.textContent=saved?'SAVE AVAILABLE • RESUME SAVE':'FRESH RUN • MANUAL SAVE';
+}
+const drawStart=renderStartScreen;
+renderStartScreen=function(...args){drawStart(...args);showSlot()};
+showSlot();
 function saveRun(button){
  try{
  writeCurrentSlot(true);
  if(localStorage.getItem(checkpoint)&&!confirm('Replace your saved franchise on this browser?'))return;
  localStorage.setItem(checkpoint,JSON.stringify({data:state,time:Date.now()}));
- button.textContent='SAVED ✓';
+ showSlot();button.textContent='SAVED ✓';
  document.querySelectorAll('.dx-resume').forEach(b=>b.hidden=false);
  setTimeout(()=>button.textContent='SAVE GAME',2200);
  }catch{alert('Could not save. Check browser storage space and permissions.')}
