@@ -53,7 +53,7 @@ export function performStickGesture(game,gesture){
   return game.pass(p,{...d,power:gesture.power,lift:gesture.lift,mouseGesture:true});
  }
  const aim=aimFromBlade(p,gesture.side,gesture.lift);
- game.aimZ=aim.z;game.aimHeight=aim.height;game.charge=0;
+ if(game.lastInput?.manualContact)aim.z=gesture.side*4.55-p.z*.08;game.aimZ=aim.z;game.aimHeight=aim.height;game.charge=0;
  game.mouseShot={power:gesture.power,lift:gesture.lift};
  try{return game.shoot(gesture.power,p,aim.z);}finally{game.mouseShot=null;}
 }

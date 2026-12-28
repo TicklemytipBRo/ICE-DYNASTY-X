@@ -23,89 +23,27 @@ export function buildAthlete(view,p,team){
  const jersey=p.team===0?team.color:'#e8eef5',trim=p.team===0?team.dark:team.color,accent=team.accent||'#ffffff',helmet=p.custom?p.helmet:p.team===0?(team.helmet||team.dark):team.color;
  const skin=colors[Math.abs(Number(p.nhlId)||p.id)%colors.length],gear=team.gloves||helmet,pants=team.pants||0x101c2b;
  const add=(par,geo,color,scale,pos,extra)=>{const m=view.mesh(geo,color,scale,pos,extra);m.castShadow=true;par.add(m);return m;};
- const ell=(par,c,scale,pos,e)=>add(par,view.sphereGeometry,c,scale,pos,e);
- const box=(par,c,scale,pos,e)=>add(par,view.boxGeometry,c,scale,pos,e);
- const rod=(par,a,b,r,c)=>view.rod(a,b,r,c,par);
- const cloth={roughness:.88,metalness:0};const plastic={roughness:.26,metalness:.12};
- const body=new THREE.Mesh(torsoGeometry,view.material(jersey,cloth));body.castShadow=true;torso.add(body);
- ell(torso,pants,[.51,.38,.78],[-.035,1.34,0],cloth);
+ const box=(g,c,s,o)=>add(g,view.boxGeometry,c,s,o);
+ const legs=[],arms=null,stick=new THREE.Group();torso.add(stick);
+ const w=p.goalie?2.35:1.92,kit=team.numberColor||0xffffff;
+ box(torso,jersey,[1.14,1.44,w],[0,2.55,0]);box(torso,trim,[1.15,.28,w+.02],[0,1.91,0]);
+ const style=team.jersey||'stripe';
+ for(const y of style==='classic'?[2.12,2.32]:[2.15]){const band=box(torso,accent,[1.17,style==='hoops'?.32:.11,w+.04],[0,y,0]);if(style==='chevron')band.rotation.x=.24;}
+ if(style==='pinstripe')for(let i=-3;i<=3;i++)box(torso,accent,[1.16,1.16,.035],[0,2.64,i*.24]);
+ box(torso,skin,[.91,.91,.93],[.09,3.79,0]);box(torso,helmet,[1.09,.46,1.09],[.05,4.17,0]);box(torso,helmet,[.32,.83,1.08],[-.34,3.86,0]);
  for(const s of [-1,1]){
-  ell(torso,jersey,[.53,.35,.48],[0,2.94,s*.68],cloth);
-  ell(torso,trim,[.40,.17,.44],[-.03,3.03,s*.67],cloth);
+ box(torso,helmet,[.88,.62,.10],[0,3.91,s*.51]);box(torso,ink,[.045,.085,.085],[.56,3.8,s*.2]);
+ const leg=new THREE.Group();group.add(leg);legs.push(leg);leg.position.set(0,1.85,s*(p.goalie?.53:.39));
+ box(leg,pants,[.85,.87,.74],[0,-.32,0]);box(leg,team.socks||trim,[.68,.86,.63],[0,-1.1,0]);box(leg,accent,[.7,.15,.65],[0,-1.01,0]);box(leg,0x101924,[.99,.32,.68],[.10,-1.57,0]);box(leg,0xb7d8ec,[.93,.11,.09],[.1,-1.78,0]);
+ if(p.goalie){box(leg,team.pads||0xf4f7fb,[.49,1.54,.99],[.48,-.86,0]);for(let j=0;j<4;j++)box(leg,j===1?accent:trim,[.052,.09,.98],[.75,-.42-j*.29,0]);}
+ const sleeve=box(torso,jersey,[.62,1.11,.53],[.22,2.74,s*(w/2+.15)]);sleeve.rotation.z=.36;box(torso,accent,[.68,.21,.54],[.37,2.47,s*(w/2+.15)]);box(torso,gear,[.62,.49,.57],[.64,2.15,s*(w/2+.06)]);
  }
- ell(torso,trim,[.48,.14,.66],[0,1.62,0],cloth);
- ell(torso,accent,[.485,.042,.665],[0,1.73,0],cloth);
- ell(torso,trim,[.25,.12,.30],[.02,3.23,0],cloth);
- ell(torso,skin,[.17,.27,.17],[.03,3.38,0],cloth);
- // Helmet, true facial geometry, ears, jaw, eyes and mouth.
- ell(torso,skin,[.44,.53,.39],[.18,3.67,0],{roughness:.75});
- ell(torso,skin,[.35,.25,.33],[.31,3.40,0],{roughness:.77});
- for(const s of [-1,1]){
-  ell(torso,skin,[.095,.15,.09],[.13,3.65,s*.39]);
-  ell(torso,0xe9e8e3,[.035,.047,.083],[.572,3.77,s*.145]);
-  ell(torso,0x273944,[.042,.028,.027],[.596,3.77,s*.145]);
-  const brow=ell(torso,0x47302b,[.055,.035,.10],[.563,3.84,s*.15]);brow.rotation.x=s*.14;
- }
- ell(torso,skin,[.14,.12,.077],[.635,3.64,0]);ell(torso,0x854f40,[.026,.025,.105],[.572,3.46,0]);
- ell(torso,helmet,[.57,.47,.49],[-.035,3.99,0],plastic);
- ell(torso,helmet,[.45,.25,.51],[-.19,3.73,0],plastic);
- for(const s of [-1,1]){
-  ell(torso,helmet,[.24,.24,.08],[.07,3.64,s*.445],plastic);
-  rod(torso,[.05,3.7,s*.43],[.40,3.36,s*.26],.035,ink);
-  for(let i=0;i<3;i++)box(torso,ink,[.13,.035,.07],[-.22+i*.14,4.33,s*.20],{roughness:.5});
- }
- rod(torso,[.4,3.36,-.25],[.4,3.36,.25],.032,ink);
- if(!p.goalie){const visor=ell(torso,0xb8e2f5,[.10,.20,.45],[.53,3.79,0],{transparent:true,opacity:.22,roughness:.07,metalness:.15,depthWrite:false});visor.castShadow=false;}
- else{
-  ell(torso,p.team===0?team.color:0xf1f7fb,[.47,.51,.45],[.32,3.67,0],plastic);
-  for(let y=3.38;y<=4.02;y+=.16)rod(torso,[.70,y,-.29],[.70,y,.29],.026,0xc9dce3);
-  for(let z=-.29;z<=.3;z+=.145)rod(torso,[.70,3.38,z],[.70,4.02,z],.026,0xc9dce3);
-  ell(torso,ink,[.048,.058,.22],[.72,3.84,0]);
- }
- // Shoulder/elbow/wrist and hip/knee/ankle joints.
- const legs=[],arms=[];
- for(const s of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(0,1.30,s*.43);torso.add(leg);legs.push(leg);
-  ell(leg,pants,[.35,.38,.30],[.01,-.14,0],cloth);
-  const shin=new THREE.Group();shin.position.set(.12,-.61,0);leg.add(shin);
-  ell(shin,jersey,[.30,.48,.29],[.06,-.02,0],cloth);
-  ell(shin,trim,[.303,.10,.30],[.06,-.19,0],cloth);
-  ell(shin,accent,[.31,.045,.31],[.06,-.28,0],cloth);
-  ell(shin,0x151f2a,[.53,.21,.29],[.18,-.47,0],plastic);
-  box(shin,0x314251,[.54,.16,.35],[.01,-.42,0],plastic);
-  for(let j=0;j<4;j++)box(shin,0xd6e7ee,[.035,.015,.25],[.14+j*.095,-.29,0]);
-  box(shin,0xa1b2b8,[.94,.09,.10],[.14,-.69,0],{metalness:.85,roughness:.19});
-  box(shin,0xf1f7fb,[.48,.10,.17],[.03,-.58,0],plastic);
-  leg.userData.shin=shin;
-  const arm=new THREE.Group();arm.position.set(.07,2.93,s*.83);torso.add(arm);arms.push(arm);
-  ell(arm,jersey,[.31,.44,.34],[.05,-.29,0],cloth);
-  ell(arm,trim,[.30,.18,.31],[.12,-.51,0],cloth);
-  const fore=new THREE.Group();fore.position.set(.15,-.59,0);fore.rotation.z=.64;arm.add(fore);arm.userData.fore=fore;
-  ell(fore,jersey,[.28,.39,.29],[.0,-.25,0],cloth);
-  ell(fore,accent,[.29,.075,.30],[0,-.30,0],cloth);
-  ell(fore,gear,[.36,.32,.34],[.04,-.58,0],plastic);
-  for(let j=0;j<3;j++)ell(fore,trim,[.15,.15,.08],[.24,-.65,-.16+j*.15],plastic);
-  ell(fore,gear,[.18,.19,.17],[-.15,-.59,s*.23],plastic);
-  if(p.goalie){
-   ell(leg,p.custom?p.pads:(team.pads||0xe4edf1),[.34,.69,.44],[.37,-.56,0],plastic);
-   for(let y=-.93;y<-.32;y+=.19)box(leg,trim,[.06,.08,.78],[.65,y,0],plastic);
-   for(let z of [-.22,.22])rod(leg,[.68,-1.11,z],[.68,.04,z],.03,accent);
-  }
- }
- const stick=new THREE.Group();torso.add(stick);const stickColor=p.custom?p.stick:(team.stick||0x151d28);
- rod(stick,[.18,2.48,.84],[2.28,.2,1.13],.075,stickColor);
- rod(stick,[.18,2.48,.84],[.55,2.08,.89],.085,accent);
- const blade=ell(stick,stickColor,[.64,.115,.12],[2.68,.16,1.13],{roughness:.35,metalness:.1});
- for(let i=0;i<6;i++){const tape=box(stick,team.tape||0xd4e0e6,[.065,.18,.22],[2.3+i*.145,.16,1.13]);tape.castShadow=false;}
- if(p.hand==='R')stick.scale.z=-1;
- if(p.goalie){
-  rod(stick,[1.12,1.3,.83],[2.28,.2,1.13],.15,trim);
- }
- const fg=p.team===0?(team.numberColor||'#ffffff'):team.dark;
- attachLabel(torso,(p.lastName||p.name||'').toUpperCase(),fg,[-.56,2.94,0],[1.22,.32],-Math.PI/2,disposable,{size:54});
- attachLabel(torso,p.number,fg,[-.59,2.41,0],[1.04,.96],-Math.PI/2,disposable,{size:88});
- attachLabel(torso,p.number,fg,[.615,2.62,.47],[.30,.31],Math.PI/2,disposable,{size:82});
- attachLabel(torso,team.short||'ICE',fg,[.617,2.7,-.04],[1.02,.42],Math.PI/2,disposable,{size:73});
+ if(p.goalie){for(let i=-2;i<=2;i++)box(torso,0x222932,[.045,.75,.035],[.63,3.71,i*.22]);for(let i=0;i<5;i++)box(torso,0x222932,[.045,.035,1.02],[.64,3.4+i*.16,0]);}
+ attachLabel(torso,p.number,kit,[-.6,2.71,0],[1.31,.87],-Math.PI/2,disposable,{size:85});
+ if(team.logo){const tex=new THREE.TextureLoader().load(team.logo);tex.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(.87,.87),new THREE.MeshBasicMaterial({map:tex,transparent:true}));logo.rotation.y=Math.PI/2;logo.position.set(.61,2.76,0);torso.add(logo);disposable.push(tex,logo.material,logo.geometry);}
+ const shaft=box(stick,team.stick||0x132635,[.15,3.35,.15],[1.38,1.52,.91]);shaft.rotation.z=.72;
+ if(team.pattern==='Racing bands'||team.pattern==='Split shaft')for(let i=0;i<(team.pattern==='Split shaft'?1:4);i++)box(shaft,accent,[1.05,team.pattern==='Split shaft'?.48:.04,1.05],[0,-.23+i*.1,0]);
+ box(stick,team.tape||accent,[1.08,.26,.2],[2.9,.24,.91]);if(p.hand==='L')stick.scale.z=-1;
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x123550,transparent:true,opacity:.12,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.023;group.add(shadow);disposable.push(shadow.geometry,shadow.material);
  view.skaterGroup.add(group);return{group,torso,legs,arms,stick,shadow,disposable};
 }
@@ -136,7 +74,7 @@ export function buildViewmodel(view){
 }
 export function updateViewmodel(view,active,p){
  const m=view.fpModel;m.root.visible=!!active;if(!active||!p)return;const side=view.stickX||0,reach=view.stickReach||0;
- m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;const manual=!!view.game.lastInput?.mouseStick;m.stick.visible=!manual;m.goalieStick.visible=!manual;
+ m.root.scale.x=view.hand||1;m.gear.visible=!p.goalie;m.keeper.visible=p.goalie;const manual=!!view.game.lastInput?.mouseStick;m.stick.visible=!manual;m.goalieStick.visible=!manual;
  m.root.position.y=Math.sin((p.skate||0)*2.05)*.018*Math.min(1,Math.hypot(p.vx,p.vz)/14);
  const power=view.game.charge||0;
  m.stick.rotation.y=side*.34;m.stick.rotation.x=-reach*.13-power*.16;m.stick.position.x=side*.30;
@@ -157,6 +95,7 @@ export function buildCrowd(view){
   }
  }
  const meshes={body:new THREE.InstancedMesh(view.sphereGeometry,view.material(0xffffff,{roughness:.9}),people.length),head:new THREE.InstancedMesh(view.sphereGeometry,view.material(0xffffff),people.length),hair:new THREE.InstancedMesh(view.sphereGeometry,view.material(0xffffff),people.length),leg:new THREE.InstancedMesh(view.sphereGeometry,view.material(0xffffff),people.length*2),arm:new THREE.InstancedMesh(view.sphereGeometry,view.material(0xffffff),people.length*2),seat:new THREE.InstancedMesh(view.boxGeometry,view.material(0x263d54),people.length)};
+ view.seats=meshes.seat;meshes.seat.material=meshes.seat.material.clone();
  const palette=[0xd56836,0x234f76,0x29394c,0xe8edf3,0x427a91,0x768ba3,0x151d27,0xb44040,0x9e3d76,0x4f8558];
  const dummy=new THREE.Object3D(),q=new THREE.Quaternion(),axis=new THREE.Vector3(0,1,0);
  const place=(mesh,i,p,offset,scale,rot=0,color)=>{const off=new THREE.Vector3(...offset);q.setFromAxisAngle(axis,p.rot);off.applyQuaternion(q);dummy.position.set(p.x+off.x,p.y+off.y,p.z+off.z);dummy.rotation.set(0,p.rot,rot);dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(color!=null)mesh.setColorAt(i,new THREE.Color(color));};

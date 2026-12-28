@@ -88,7 +88,12 @@ export class HockeyGame {
     if(!best)return false;
     const speed=input.mouseGesture?32+clamp(input.power??.6,0,1)*18:42;const travel=distance(player,best)/speed;const target={x:best.x+best.vx*travel*.7,z:best.z+best.vz*travel*.7};
     const origin=this.puck.owner===player.id&&player.id===this.selected&&this.lastInput?.mouseStick?bladePosition(player,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):player;
-    const n=norm(target.x-origin.x,target.z-origin.z);
+    let n=norm(target.x-origin.x,target.z-origin.z);
+    if(input.mouseGesture&&this.lastInput?.manualContact){
+      const alignment=n.x*direction.x+n.z*direction.z;
+      const assist=alignment>.72?.70:.13;
+      n=norm(n.x*assist+direction.x*(1-assist),n.z*assist+direction.z*(1-assist));
+    }
     this.release(player,n.x*speed,n.z*speed,input.mouseGesture?clamp(input.lift??0,0,1)*3.5:0);this.puck.passTarget=best.id;
     if(player.team===0&&this.settings.playerMode!=='goalie'){this.selected=best.id;this.charge=0;}player.action=.2;
     this.emit('pass',{team:player.team,player:player.id,playerName:player.name,target:this.puck.passTarget,targetName:this.players[this.puck.passTarget]?.name});return true;
@@ -204,7 +209,7 @@ export class HockeyGame {
       if((this.lastInput?.mouseStick?Math.hypot(k.x-bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift).x,k.z-bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift).z)<1.6:distance(p,k)<5.4)&&k.y<1.5){if(owner)this.release(owner,22,(k.z-p.z)*5);else Object.assign(k,{vx:22,vz:(k.z-p.z)*5,lock:.2,lastOwner:p.id});this.emit('poke');return true;}return false;
     }
     if(action==='slideLeft'||action==='slideRight'){
-      if(p.slide>0||this.stamina<.22)return false;p.slide=.16;p.vz=(action==='slideLeft'?-1:1)*10;this.stamina-=.22;p.butterfly=true;this.emit('slide');return true;
+      if(p.slide>0||this.stamina<.22)return false;p.slide=.21;p.vz=(action==='slideLeft'?-1:1)*10;this.stamina-=.22;p.butterfly=true;this.emit('slide');return true;
     }
     return false;
   }
@@ -276,10 +281,12 @@ export class HockeyGame {
     this.updatePuck(dt);
   }
   updatePuck(dt){
-    const k=this.puck;
+    const k=this.puck;if(k.owner===null)k.controlId=null;
     if(k.owner!==null){
       const p=this.players[k.owner];const dir=p.team===0?1:-1;
-      const n=norm(p.fx||dir,p.fz);const manual=p.id===this.selected&&this.lastInput?.mouseStick;const blade=manual?bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):{x:p.x+n.x*1.9,z:p.z+n.z*1.9};k.x=blade.x;k.z=blade.z;k.y=blade.y??.25;k.vx=p.vx;k.vz=p.vz;k.vy=0;this.bounds(k,.24,.1);return;
+      const n=norm(p.fx||dir,p.fz);const manual=p.id===this.selected&&this.lastInput?.mouseStick;const blade=manual?bladePosition(p,this.lastInput.stickX,this.lastInput.stickReach,this.lastInput.stickLift):{x:p.x+n.x*1.9,z:p.z+n.z*1.9};
+      if(manual&&this.lastInput.manualContact&&k.controlId===p.id&&Math.hypot(k.x-blade.x,k.z-blade.z)>3.65){Object.assign(k,{owner:null,controlId:null,lock:.12,lastOwner:p.id,lastTeam:p.team,shot:false,vx:p.vx+(blade.x-k.x)*2,vz:p.vz+(blade.z-k.z)*2});return;}
+      k.controlId=manual?p.id:null;k.x=blade.x;k.z=blade.z;k.y=blade.y??.25;k.vx=p.vx;k.vz=p.vz;k.vy=0;this.bounds(k,.24,.1);return;
     }
     const turn=(k.spin||0)*dt*.09,vx0=k.vx;k.vx-=k.vz*turn;k.vz+=vx0*turn;k.spin=(k.spin||0)*Math.exp(-dt*1.6);
     const oldX=k.x,oldZ=k.z,oldY=k.y;k.x+=k.vx*dt;k.z+=k.vz*dt;
@@ -319,7 +326,7 @@ export class HockeyGame {
     const bx=k.vx,bz=k.vz;this.bounds(k,.22,.77);if((bx*k.vx<0||bz*k.vz<0)&&Math.hypot(bx,bz)>13){k.spin=clamp((k.spin||0)*-.6+(bx*k.vx<0?bz:-bx)*.045,-3,3);k.vy+=Math.min(.8,Math.abs(k.spin)*.3);this.emit('board');}
     if(k.y<1.8){
       const selected=this.players[this.selected],input=this.lastInput||{},blade=input.mouseStick&&selected&&!selected.goalie?bladePosition(selected,input.stickX,input.stickReach,input.stickLift):null;
-      const candidates=this.players.filter(p=>p.active!==false&&!p.goalie&&p.stun<=0&&!(k.lock>0&&p.id===k.lastOwner)&&(distance(p,k)<2.3||(p===selected&&blade&&sweptDistance({x:oldX,z:oldZ,y:oldY},k,blade)<.95))).sort((a,b)=>distance(a,k)-distance(b,k));
+      const candidates=this.players.filter(p=>p.active!==false&&!p.goalie&&p.stun<=0&&!(k.lock>0&&p.id===k.lastOwner)&&((distance(p,k)<2.3&&!(p===selected&&input.manualContact))||(p===selected&&blade&&sweptDistance({x:oldX,z:oldZ,y:oldY},k,blade)<.95))).sort((a,b)=>distance(a,k)-distance(b,k));
       const p=candidates[0];if(p){
         const movingFast=Math.hypot(k.vx,k.vz)>33;
         if(movingFast&&k.shot&&p.team!==k.lastTeam){k.vx*=-.38;k.vz+=p.z>k.z?-7:7;k.lock=.12;k.lastOwner=p.id;k.shot=false;this.emit('block');}

@@ -1,10 +1,11 @@
+import {net,decorate,score} from './studio.mjs';
 import {bladePosition} from './dynasty-engine.mjs?v=crease3';
-import {screenPuckIndicator} from './stick-control.mjs?v=crease3';
-import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=crease3';
-import {ArenaDetail} from './arena-detail.mjs?v=booth-8';
-import {teamPresentation,teamPack} from './team-builder.mjs?v=booth-8';
+import {screenPuckIndicator} from './stick-control.mjs?v=studio4';
+import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=studio4';
+import {ArenaDetail} from './arena-detail.mjs?v=studio4';
+import {teamPresentation,teamPack} from './team-builder.mjs?v=studio4';
 import * as THREE from './vendor/three.module.js';
-import { TEAMS, clamp } from './engine.mjs?v=crease3';
+import { TEAMS, clamp } from './engine.mjs?v=studio4';
 const UP=new THREE.Vector3(0,1,0);
 export class RinkRenderer {
   constructor(container,game){
@@ -34,7 +35,7 @@ export class RinkRenderer {
     this.aim=new THREE.Line(this.aimGeom,new THREE.LineDashedMaterial({color:0x193b4d,dashSize:1.1,gapSize:.65,transparent:true,opacity:.6}));this.scene.add(this.aim);
     this.trailPositions=new Float32Array(24*3);this.trailGeom=new THREE.BufferGeometry();this.trailGeom.setAttribute('position',new THREE.BufferAttribute(this.trailPositions,3));
     this.trail=new THREE.Line(this.trailGeom,new THREE.LineBasicMaterial({color:0x467ba0,transparent:true,opacity:.36}));this.scene.add(this.trail);this.trailHistory=[];
-    this.decor=new ArenaDetail(this);this.fpModel=buildViewmodel(this);setupReflection(this);this.resize();new ResizeObserver(()=>this.resize()).observe(container);
+    this.decor=new ArenaDetail(this);this.refreshArena();this.fpModel=buildViewmodel(this);setupReflection(this);this.resize();new ResizeObserver(()=>this.resize()).observe(container);
   }
   material(color,extra={}){const key=String(color)+JSON.stringify(extra);if(!this.matCache.has(key))this.matCache.set(key,new THREE.MeshStandardMaterial({color,roughness:.7,...extra}));return this.matCache.get(key);}
   mesh(geometry,color,scale,pos,extra={}){const m=new THREE.Mesh(geometry,this.material(color,extra));if(scale)m.scale.set(...scale);if(pos)m.position.set(...pos);return m;}
@@ -58,7 +59,6 @@ export class RinkRenderer {
       c.ellipse(px(x),pz(0),6*sx,6*sz,0,sign===1?Math.PI/2:-Math.PI/2,sign===1?Math.PI*1.5:Math.PI/2);c.closePath();c.fill();c.stroke();
       line(x,9,59*sign,13,'#dd7784',.12);line(x,-9,59*sign,-13,'#dd7784',.12);
     }
-    c.save();c.translate(px(0),pz(0));c.rotate(-Math.PI/2);c.globalAlpha=.45;c.textAlign='center';c.fillStyle='#22476b';c.font='italic 900 84px Arial';c.fillText('DYNASTY',0,-10);c.font='900 95px Arial';c.fillText('X',0,78);c.restore();
     c.globalAlpha=.22;c.fillStyle='#6b90a4';c.textAlign='center';c.font='700 31px Arial';c.fillText('ICE DYNASTY X',px(0),pz(-23));c.fillText('TAKE THE ICE',px(0),pz(24));c.globalAlpha=1;
     // Fine skate cuts add ice texture without fetching image assets.
     let seed=937;const random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
@@ -67,7 +67,7 @@ export class RinkRenderer {
     const geometry=new THREE.ShapeGeometry(shape,28);const uv=geometry.attributes.uv,pos=geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getX(i)+60)/120,(pos.getY(i)+30)/60);
     const ice=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial({map:texture,roughness:.15,metalness:.18,clearcoat:1,clearcoatRoughness:.07,color:0xffffff}));this.iceMaterial=ice.material;this.iceMesh=ice;ice.rotation.x=-Math.PI/2;ice.receiveShadow=true;this.scene.add(ice);
     const base=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:2.2,bevelEnabled:false,curveSegments:28}),this.material(0x1c3148));base.rotation.x=-Math.PI/2;base.position.y=-2.25;this.scene.add(base);
-    const outline=shape.getPoints(10);const glass=new THREE.MeshPhysicalMaterial({color:0x97d6ed,transparent:true,opacity:.1,roughness:.12,metalness:0,depthWrite:false,side:THREE.DoubleSide});
+    const outline=shape.getPoints(10);const glass=this.glass=new THREE.MeshPhysicalMaterial({color:0x97d6ed,transparent:true,opacity:.1,roughness:.12,metalness:0,depthWrite:false,side:THREE.DoubleSide});
     for(let i=0;i<outline.length-1;i++){
       const a=outline[i],b=outline[i+1],dx=b.x-a.x,dz=-(b.y-a.y),length=Math.hypot(dx,dz);if(length<.01)continue;
       const x=(a.x+b.x)/2,z=-(a.y+b.y)/2;const board=this.box(0xe9f3f7,[length+.09,2.1,.5],[x,1.03,z]);board.rotation.y=-Math.atan2(dz,dx);board.castShadow=true;this.scene.add(board);if(x>58&&length>20)this.serviceGate.push(board);
@@ -84,21 +84,7 @@ export class RinkRenderer {
     const c=document.createElement('canvas');c.width=2048;c.height=80;const x=c.getContext('2d');x.fillStyle='#e9f3f7';x.fillRect(0,0,2048,80);x.fillStyle='#214666';x.font='italic 800 46px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,1024,43);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(86,1.35),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));m.position.set(0,1.15,z);if(flip)m.rotation.y=Math.PI;this.scene.add(m);
   }
-  buildGoal(sign){
-    const front=52*sign,back=55.8*sign;const frame=0xe02c49;
-    for(const z of [-5,5]){this.rod([front,.16,z],[front,3.5,z],.15,frame);this.rod([front,3.5,z],[back,2.6,z*.85],.12,frame);this.rod([front,.15,z],[back,.15,z*.85],.13,frame);this.rod([back,.15,z*.85],[back,2.6,z*.85],.1,frame);}
-    this.rod([front,3.5,-5],[front,3.5,5],.16,frame);this.rod([back,2.6,-4.25],[back,2.6,4.25],.11,frame);
-    const vertices=[];const add=(a,b)=>vertices.push(...a,...b);
-    for(let z=-4.25;z<=4.26;z+=.42)add([back,.15,z],[back,2.6,z]);
-    for(let y=.2;y<=2.61;y+=.35)add([back,y,-4.25],[back,y,4.25]);
-    for(const s of [-1,1]){
-      for(let k=0;k<=1;k+=.1){const x=front+(back-front)*k,Z=s*(5-.75*k);add([x,.2,Z],[x,3.5-.9*k,Z]);}
-      for(let y=.4;y<2.6;y+=.35)add([front,y,s*5],[back,y,s*4.25]);
-    }
-    for(let z=-4.25;z<=4.26;z+=.42)add([front,3.5,z/4.25*5],[back,2.6,z]);
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));this.scene.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc5d9e1,transparent:true,opacity:.7})));
-    const lamp=this.mesh(this.sphereGeometry,0xe52b46,[.45,.45,.45],[back+sign,3.5,0],{emissive:0xb50c22,emissiveIntensity:.25});this.scene.add(lamp);
-  }
+  buildGoal(sign){net(this,sign);}
   buildStands(){
     this.scene.add(this.box(0x0c1827,[210,2,155],[0,-4,0]));
     buildCrowd(this);
@@ -109,7 +95,11 @@ export class RinkRenderer {
       this.scene.add(this.box(0x162b40,[150,.6,.9],[0,32.5,z*.65]));
     }
   }
-  rebuildPlayers(){
+  refreshArena(){const team=teamPresentation(this.game.settings,0,TEAMS);decorate(this,team);
+ this.manualShaft.material=this.material(team.stick||0x151922);this.manualTape.material=this.material(team.tape||0xffffff);this.manualGrip.material=this.material(team.accent||0x20d8ff);
+ this.bands??=Array.from({length:4},()=>{const b=this.mesh(this.cylinderGeometry,0xffffff,[.1,1,.1]);this.manualShaft.add(b);return b;});
+ this.bands.forEach((m,i)=>{m.visible=team.pattern==='Racing bands'||team.pattern==='Split shaft'&&!i;m.material=this.manualGrip.material;m.position.y=team.pattern==='Split shaft'?-.24:-.32+i*.09;m.scale.set(1.05,team.pattern==='Split shaft'?.48:.045,1.05);});}
+  rebuildPlayers(){if(this.decor)this.refreshArena();
     for(const p of this.players){this.skaterGroup.remove(p.group);for(const resource of p.disposable??[])resource.dispose();}this.players=[];
     this.rosterVersion=this.game.rosterVersion;
     for(const p of this.game.players){const team=teamPresentation(this.game.settings,p.team,TEAMS);this.players.push(this.buildSkater(p,team));}
@@ -129,7 +119,7 @@ export class RinkRenderer {
   updateManualStick(p,active){
     const input=this.game.lastInput||{};this.manualStick.visible=!!(p&&active&&input.mouseStick&&p.active!==false);if(!this.manualStick.visible)return;
     const fx=p.fx||0,fz=p.fz||0,side=input.stickX||0,reach=input.stickReach||0,lift=input.stickLift||0,b=bladePosition(p,side,reach,lift);
-    const az=Math.atan2(b.z-p.z,b.x-p.x),heel=new THREE.Vector3(b.x-Math.cos(az)*.24,b.y,b.z-Math.sin(az)*.24),grip=new THREE.Vector3(p.x+fx*.24-fz*(.42+side*.22),p.goalie?(p.butterfly?1.55:2.35):2.55,p.z+fz*.24+fx*(.42+side*.22));
+    const az=Math.atan2(b.z-p.z,b.x-p.x),heel=new THREE.Vector3(b.x-Math.cos(az)*.24,b.y,b.z-Math.sin(az)*.24),grip=new THREE.Vector3(p.x+fx*.24-fz*(.42*(this.hand||1)+side*.22),p.goalie?(p.butterfly?1.55:2.35):2.55,p.z+fz*.24+fx*(.42*(this.hand||1)+side*.22));
     const rod=(m,a,b)=>{m.position.copy(a).add(b).multiplyScalar(.5);m.scale.y=a.distanceTo(b);m.quaternion.setFromUnitVectors(UP,b.clone().sub(a).normalize());};
     rod(this.manualShaft,grip,heel);rod(this.manualGrip,grip,grip.clone().lerp(heel,.20));
     this.manualBlade.position.set(b.x,b.y-.08,b.z);this.manualBlade.rotation.set(0,-az,(input.bladeAngle||0)*Math.PI/180+lift*.20);this.manualTape.position.set(b.x+Math.cos(az)*.25,b.y-.08,b.z+Math.sin(az)*.25);this.manualTape.rotation.copy(this.manualBlade.rotation);
@@ -157,8 +147,8 @@ export class RinkRenderer {
     const first=this.cameraMode==='first'&&!inMenu&&!this.cinematic&&g.mode!=='intro'&&g.mode!=='replay'&&!g.zamboni;
     const controlled=g.players[g.selected];
     const chase=this.cameraMode==='chase'&&!inMenu&&!this.cinematic&&g.mode!=='replay';const overhead=this.cameraMode==='overhead'&&!inMenu&&!this.cinematic;const fov=first?(this.userFov||92):chase?70:overhead?52:39;if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
-    if(first&&controlled){const yaw=this.yaw,pitch=this.pitch,eye=controlled.goalie?(controlled.butterfly?2.7:3.76):3.74;const px=controlled.x+Math.cos(yaw)*.22,pz=controlled.z+Math.sin(yaw)*.22;this.camera.position.set(px,eye,pz);this.target.set(px+Math.cos(yaw)*Math.cos(pitch)*20,eye+Math.sin(pitch)*20,pz+Math.sin(yaw)*Math.cos(pitch)*20);}
-    if(chase&&controlled){const yaw=this.yaw;this.camera.position.set(controlled.x-Math.cos(yaw)*12,9.2,controlled.z-Math.sin(yaw)*12);this.target.set(controlled.x+Math.cos(yaw)*6,1,controlled.z+Math.sin(yaw)*6);}
+    if(first&&controlled){const yaw=this.yaw,pitch=clamp(this.pitch+(this.tilt||0),-1.4,1),eye=controlled.goalie?(controlled.butterfly?2.7:3.76):3.74;const px=controlled.x+Math.cos(yaw)*.22,pz=controlled.z+Math.sin(yaw)*.22;this.camera.position.set(px,eye,pz);this.target.set(px+Math.cos(yaw)*Math.cos(pitch)*20,eye+Math.sin(pitch)*20,pz+Math.sin(yaw)*Math.cos(pitch)*20);}
+    if(chase&&controlled){const yaw=this.yaw;this.camera.position.set(controlled.x-Math.cos(yaw)*12,9.2-(this.tilt||0)*10,controlled.z-Math.sin(yaw)*12);this.target.set(controlled.x+Math.cos(yaw)*6,1,controlled.z+Math.sin(yaw)*6);}
     if(overhead){this.camera.position.set(0,Math.max(78,132/Math.max(.8,aspect)),.01);this.target.set(0,0,0);}
     if(g.mode==='replay'){const k=g.puck,a=this.replayOrbit||0;this.camera.position.set(k.x+Math.sin(a)*28,17,k.z+Math.cos(a)*28);this.target.set(k.x,k.y,k.z);}
     this.camera.lookAt(this.target);this.camera.updateMatrixWorld();updateViewmodel(this,first,controlled);
@@ -185,6 +175,6 @@ export class RinkRenderer {
     else if(drill?.type==='shooting'){this.trainingMarker.position.set(51.5,.08,g.target?.z??0);this.trainingMarker.visible=true;}
     else if(g.settings.playerMode==='goalie'&&g.mode==='play'&&g.puck.owner===null&&g.puck.vx<-.1){const t=(-49-g.puck.x)/g.puck.vx;if(t>0&&t<2){this.trainingMarker.position.set(-49,.08,clamp(g.puck.z+g.puck.vz*t,-12,12));this.trainingMarker.visible=true;}}
     if(this.reaction>0){this.reaction-=dt;this.goalLight.position.set(g.puck.x,8,g.puck.z);this.goalLight.color.set(0x68cfff);this.goalLight.intensity+=this.reaction*26;}
-    this.decor.render(dt);animateCrowd(this);if(this.quality!=='performance'&&(first||Math.floor(this.visualTime*30)%2===0))drawReflection(this);this.renderer.render(this.scene,this.camera);
+    this.decor.render(dt);score(this);animateCrowd(this);if(this.quality!=='performance'&&(first||Math.floor(this.visualTime*30)%2===0))drawReflection(this);this.renderer.render(this.scene,this.camera);
   }
 }

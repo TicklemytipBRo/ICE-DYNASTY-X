@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {teamPack,teamPresentation} from './team-builder.mjs?v=booth-8';
+import {teamPack,teamPresentation} from './team-builder.mjs?v=studio4';
 import {TEAMS} from './teams.mjs?v=booth-8';
 export class ArenaDetail {
  constructor(view){this.v=view;this.group=new THREE.Group();view.scene.add(this.group);this.waves=[];this.flex=0;this.people=[];this.lastClub='';const add=(color,scale,pos,extra)=>{const m=view.box(color,scale,pos,extra);this.group.add(m);return m;};this.add=add;
@@ -24,7 +24,7 @@ export class ArenaDetail {
  for(const [i,b] of this.lights.entries()){b.visible=!!v.cinematic;b.material.color.set(pack.color);b.rotation.z=Math.sin(v.visualTime*.6+i+pack.seed)*.35;}
  for(const p of this.people){if(!p.coach){const t=teamPresentation(g.settings,p.team,TEAMS);p.body.material=v.material(p.team===0?t.color:0xdcecf2);}else p.group.rotation.z=Math.sin(v.visualTime*1.8+p.group.position.x)*.04;}
  this.penaltyPeople.forEach((p,i)=>{p.group.visible=(g.penalties||[]).filter(n=>n.team===p.team).length>i%2;});
- const identity=JSON.stringify(g.settings.club);if(identity!==this.lastClub){this.lastClub=identity;const t=teamPresentation(g.settings,0,TEAMS);const old=this.ribbon;this.group.remove(old);old.geometry.dispose();old.material.map.dispose();old.material.dispose();const ad=this.sponsorSigns[2];this.group.remove(ad);ad.geometry.dispose();ad.material.map.dispose();ad.material.dispose();this.sponsorSigns[2]=this.label(t.sponsor||'NORTHLINE',0,1.1,-27.63,19,1.45);this.ribbon=this.label((t.arena||t.city+' Arena')+' · '+t.name,0,16,-54,88,3);}
+ const identity=g.settings.home+'|'+g.settings.club?.arena+'|'+g.settings.club?.name+'|'+g.settings.club?.enabled;if(identity!==this.lastClub){this.lastClub=identity;const t=teamPresentation(g.settings,0,TEAMS);const old=this.ribbon;this.group.remove(old);old.geometry.dispose();old.material.map.dispose();old.material.dispose();this.ribbon=this.label((t.arena||t.city+' Arena')+' · '+t.name,0,16,-54,88,3);}
  for(const m of v.serviceGate)m.visible=!mini;this.gateWall.visible=!!mini;this.truck.visible=!!mini;this.cleanTiles.visible=!!mini;this.garage.visible=!!mini;if(mini){this.truck.position.set(mini.x,0,mini.z);this.truck.rotation.y=-mini.heading;for(const w of this.wheels)w.rotation.y+=mini.speed*dt;for(let i=0;i<336;i++){this.dummy.position.set(-54+(i%28)*4,.075,-22+Math.floor(i/28)*4);this.dummy.rotation.x=-Math.PI/2;this.dummy.scale.setScalar(mini.clean.has(i)?1:0);this.dummy.updateMatrix();this.cleanTiles.setMatrixAt(i,this.dummy.matrix);}this.cleanTiles.instanceMatrix.needsUpdate=true;v.camera.position.lerp(new THREE.Vector3(mini.x*.6,75,85+mini.z*.15),Math.min(1,dt*3));v.camera.lookAt(mini.x*.5,0,0);v.skaterGroup.visible=false;v.puckMesh.visible=false;v.selection.visible=false;v.pointer.visible=false;}else{v.skaterGroup.visible=true;v.puckMesh.visible=true;}
  }
 }

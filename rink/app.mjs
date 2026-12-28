@@ -1,24 +1,25 @@
-import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,trackingTarget} from './stick-control.mjs?v=crease3';
+import {openArena} from './studio.mjs';
+import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,trackingTarget} from './stick-control.mjs?v=studio4';
 import {MouseAcademy} from './mouse-academy.mjs?v=crease3';
 import {CompatibilityRenderer} from './fallback-render.mjs?v=crease3';
 import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=crease3';
 import {installRinkUpdate} from './rink-update.mjs?v=crease3';
 import {installClubhouse} from './clubhouse-ui.mjs?v=crease3';
-import { TEAMS, clamp } from './engine.mjs?v=crease3';
-import { EliteGame as HockeyGame } from './elite-engine.mjs?v=crease3';
-import {installElite} from './elite-ui.mjs?v=booth-8';
-import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=booth-8';
+import { TEAMS, clamp } from './engine.mjs?v=studio4';
+import { EliteGame as HockeyGame } from './elite-engine.mjs?v=studio4';
+import {installElite} from './elite-ui.mjs?v=studio4';
+import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=studio4';
 import { installExpansion } from './expansion-ui.mjs?v=crease3';
 let expansion=null,academy=null;const mouse=new MouseStick();let track=true,rightLook=false,altLook=false,rightDistance=0,lastMouse=null,stickFacing=0,hadLock=false;
-import { RinkRenderer } from './render.mjs?v=crease3';
+import { RinkRenderer } from './render.mjs?v=studio4';
 import { ArenaAudio } from './audio.mjs?v=booth-8';
 import { Controls, LABELS, keyLabel, DEFAULTS } from './controls.mjs?v=crease3';
 import { RosterStore } from './roster-store.mjs?v=booth-8';
 const $=id=>document.getElementById(id);
 const audio=new ArenaAudio();let view=null,previousMode='menu',lastCountdown=0,modalClose=null,toastTimer=0,rafLast=0,accumulator=0,uiClock=0;
-const prefs={fov:92,speed:100,fps:0,quality:'high'};
+const prefs={pitch:0,hand:1,challenge:1,fov:92,speed:100,fps:0,quality:'high'};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('ice.motion.v1')||'{}'));}catch{}
-function applyMotion(){mouse.sensitivity=prefs.speed/100;if(view){view.userFov=prefs.fov;view.setQuality(prefs.quality);}}
+function applyMotion(){mouse.sensitivity=prefs.speed/100;if(view){view.userFov=prefs.fov;view.tilt=prefs.pitch*Math.PI/180;view.hand=prefs.hand;view.setQuality(prefs.quality);}}
 const controls=new Controls();const keys=new Set(),touch={x:0,z:0,shoot:false,sprint:false,butterfly:false,recenter:false};
 let playerMode='skater',binding=null,controlTab='skater',intro=null,introPhase=-1,rosterSignature='',rosterDialogTeam=null;
 const chosenSkaters={},chosenGoalies={};
@@ -121,7 +122,7 @@ function resume(){hideModal();resetInput();game.resume();$('pause').blur();}
 function showControls(){
   const prior=game.mode;game.pause();controlTab=game.training?game.settings.playerMode:playerMode;
   const close=()=>{hideModal();refreshHints();if(prior==='paused')showPause();else if(['play','faceoff','goal','frozen'].includes(prior))game.resume();};
-  showModal(`<button class="modal-close" id="close-controls" aria-label="Close controls">×</button><div class="eyebrow">YOUR KEYS. YOUR GAME.</div><h2 id="modal-title">CUSTOMIZE CONTROLS.</h2><p class="controls-tip">Mouse: move the blade left/right; push up slowly to lift. Pull down to arm, then flick up to shoot or sideways to pass. Hold right-click or Alt to look around. Circle the mouse for 360° reach. Scroll to open or close the blade. Hold middle mouse for precise movement without a shot. Goalies use Space for butterfly and Q/E to slide. Click ice to lock cursor; C changes camera, K toggles puck tracking.</p><div class="motion-settings"><label>First-person FOV <output id="fov-value"></output><input type="range" id="motion-fov" min="65" max="115"></label><label>Mouse sensitivity <output id="speed-value"></output><input type="range" id="motion-speed" min="25" max="225" step="5"></label><label>Graphics<select id="motion-quality"><option value="performance">Performance</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>FPS limit<select id="motion-fps"><option value="0">Display rate</option><option>30</option><option>60</option><option>90</option><option>120</option><option>144</option></select></label></div><div class="control-tabs"><button id="tab-skater">Skater</button><button id="tab-goalie">Goalie</button></div><p class="binding-note" id="binding-note">Click a binding, then press a key or mouse button. Conflicts swap automatically.</p><div id="binding-list"></div><p class="controls-tip" id="control-mode-tip"></p><div class="control-footer"><button class="secondary" id="reset-keys">Reset this layout</button><button class="primary" id="controls-done">DONE</button></div><small class="setting-note">Layouts are saved in this browser. Esc always pauses or cancels.</small>`,close);
+  showModal(`<button class="modal-close" id="close-controls" aria-label="Close controls">×</button><div class="eyebrow">YOUR KEYS. YOUR GAME.</div><h2 id="modal-title">CUSTOMIZE CONTROLS.</h2><p class="controls-tip">Mouse: move the blade left/right; push up slowly to lift. Pull down to arm, then flick up to shoot or sideways to pass. Hold right-click or Alt to look around. Circle the mouse for 360° reach. Scroll to open or close the blade. Hold middle mouse to move without shooting. Manual mode requires blade contact. A sudden sweep can knock the puck loose. Goalies use Space for butterfly and Q/E to slide. Click ice to lock cursor; C changes camera, K toggles puck tracking.</p><div class="motion-settings"><label>Camera tilt <output id="pitch-value"></output><input type="range" id="motion-pitch" min="-30" max="30"></label><label>Shooting hand<select id="motion-hand"><option value="-1">Left</option><option value="1">Right</option></select></label><label>Stick handling<select id="motion-challenge"><option value="1">Manual · difficult</option><option value="0">Assisted</option></select></label><label>First-person FOV <output id="fov-value"></output><input type="range" id="motion-fov" min="65" max="115"></label><label>Mouse sensitivity <output id="speed-value"></output><input type="range" id="motion-speed" min="25" max="225" step="5"></label><label>Graphics<select id="motion-quality"><option value="performance">Performance</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>FPS limit<select id="motion-fps"><option value="0">Display rate</option><option>30</option><option>60</option><option>90</option><option>120</option><option>144</option></select></label></div><div class="control-tabs"><button id="tab-skater">Skater</button><button id="tab-goalie">Goalie</button></div><p class="binding-note" id="binding-note">Click a binding, then press a key or mouse button. Conflicts swap automatically.</p><div id="binding-list"></div><p class="controls-tip" id="control-mode-tip"></p><div class="control-footer"><button class="secondary" id="reset-keys">Reset this layout</button><button class="primary" id="controls-done">DONE</button></div><small class="setting-note">Layouts are saved in this browser. Esc always pauses or cancels.</small>`,close);
   for(const key of Object.keys(prefs)){const el=$('motion-'+key);if(!el)continue;el.value=prefs[key];const update=()=>{if($(key+'-value'))$(key+'-value').textContent=el.value+(key==='speed'?'%':'°');};update();el.oninput=()=>{prefs[key]=key==='quality'?el.value:Number(el.value);update();applyMotion();try{localStorage.setItem('ice.motion.v1',JSON.stringify(prefs));}catch{}};}
   $('close-controls').onclick=close;$('controls-done').onclick=close;$('tab-skater').onclick=()=>{binding=null;controlTab='skater';drawBindings();};$('tab-goalie').onclick=()=>{binding=null;controlTab='goalie';drawBindings();};$('reset-keys').onclick=()=>{controls.reset(controlTab);binding=null;drawBindings();refreshHints();};drawBindings();
 }
@@ -200,7 +201,7 @@ function input(){
  const first=['first','chase'].includes(view?.cameraMode)&&!touchDevice,selected=game.players[game.selected];
  if(first&&mode!=='goalie'){const v=cameraInput(x,z,view.yaw);x=v.x;z=v.z;}
  const input={x,z,stop:held('stop')||touch.stop,oneTimer:held('oneTimer')||touch.oneTimer,aimDirection:(held('aimRight')?1:0)-(held('aimLeft')?1:0),aimVertical:(held('aimHigh')?1:0)-(held('aimLow')?1:0),shoot:held('shoot')||touch.shoot,sprint:held('sprint')||touch.sprint,butterfly:held('butterfly')||touch.butterfly,recenter:held('recenter')||touch.recenter};
- if(!touchDevice&&selected){const pose=mouse.pose(),aim=aimFromBlade(selected,pose.stickX,pose.stickLift);Object.assign(input,{mouseStick:true,...pose,lookYaw:stickFacing,mouseAimZ:aim.z,mouseAimHeight:aim.height});}
+ if(!touchDevice&&selected){const pose=mouse.pose();pose.hand=prefs.hand;pose.manualContact=!!prefs.challenge&&!game.training&&!game.drill;pose.stickX=clamp(pose.stickX+.17*prefs.hand*(1-Math.abs(pose.stickX)), -1,1);const aim=aimFromBlade(selected,pose.stickX,pose.stickLift);Object.assign(input,{mouseStick:true,...pose,lookYaw:stickFacing,mouseAimZ:aim.z,mouseAimHeight:aim.height});}
  return input;
 }
 
@@ -308,12 +309,13 @@ function frame(t){const dt=Math.min((t-(rafLast||t))/1000,.05);rafLast=t;accumul
  advanceIntro(dt);const p=game.players[game.selected];if(p&&['play','faceoff','goal'].includes(game.mode)){
  const target=trackingTarget(game,p),desired=p.goalie?0:game.puck.owner===p.id?Math.atan2(-p.z,Math.max(3,52-p.x)):target.yaw;stickFacing+=wrapAngle(desired-stickFacing)*(1-Math.exp(-dt*10));
  if(track&&!rightLook&&!altLook){view.yaw+=wrapAngle(target.yaw-view.yaw)*(1-Math.exp(-dt*8));view.pitch+=(target.pitch-view.pitch)*(1-Math.exp(-dt*8));}
- const pose=mouse.pose();view.stickX=pose.stickX;view.stickReach=pose.stickReach;const gesture=mouse.consume();if(gesture){game.lastInput=input();const ok=performStickGesture(game,gesture);academy?.onGesture(gesture,ok);if(ok)toast(p.goalie?(gesture.type==='shot'?'SHOT / POKE':'PASS'):gesture.type==='shot'?'MOUSE SHOT':'MOUSE PASS');}
+ const pose=mouse.pose();view.stickX=pose.stickX;view.stickReach=pose.stickReach;const gesture=mouse.consume();if(gesture){game.lastInput=input();if(game.lastInput.manualContact&&gesture.type==='shot'){gesture.side=clamp(gesture.side*1.55+prefs.hand*.08,-1.65,1.65);gesture.lift=clamp(gesture.lift*.72+mouse.angle/130,0,1);}const ok=performStickGesture(game,gesture);academy?.onGesture(gesture,ok);if(ok)toast(p.goalie?(gesture.type==='shot'?'SHOT / POKE':'PASS'):gesture.type==='shot'?'MOUSE SHOT':'MOUSE PASS');}
  }
  while(accumulator>=1/120){const i=input();if(academy||!expansion.updateMini(1/120,i))game.update(1/120,i);if(game.mode==='play')academy?.tick(1/120,i);accumulator-=1/120;}
  if(!prefs.fps||t-lastDraw>=1000/prefs.fps-1){view.render(dt);updateMouseHUD();lastDraw=t;}uiClock+=dt;if(uiClock>.06){syncUI();uiClock=0;}requestAnimationFrame(frame);
 }
 const expansionAPI={previewCeremony:()=>anthemPrelude(true),game,audio,rosterStore,refreshClub,controlLabel:(mode,action)=>keyLabel(controls.maps[mode][action]||action),showModal,hideModal,toast,start,setMode,returnToMenu,showIntermission,has3D:()=>!!view&&!view.fallback,refreshView:()=>view?.rebuildPlayers(),impact:(x,z)=>view?.decor?.impact(x,z),passKey:()=>keyLabel(controls.maps.skater.pass),setTeams:(h,a)=>{$('home-team').value=h;$('away-team').value=a;updateTeams();}};
+$('arena-studio').onclick=()=>openArena({...expansionAPI,club:()=>expansion.club()});
 expansion=installRinkUpdate(expansionAPI,installClubhouse(expansionAPI,installElite(expansionAPI,installExpansion(expansionAPI))));refreshClub();
 function refreshClub(){
  if(!expansion)return;const club=expansion.club();let option=$('home-team').querySelector('option[value="club"]');if(!option){option=document.createElement('option');option.value='club';$('home-team').appendChild(option);}option.textContent='★ '+club.city+' '+club.name+' (Custom)';

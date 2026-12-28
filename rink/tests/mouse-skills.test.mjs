@@ -26,3 +26,9 @@ test('short slides cost stamina and resting replenishes it',()=>{
 });
 test('wheel pitch is bounded and changes puck lift',()=>{const m=new MouseStick();for(let i=0;i<20;i++)m.tilt(1);assert.equal(m.angle,60);assert(m.pose().stickLift>.5);for(let i=0;i<30;i++)m.tilt(-1);assert.equal(m.angle,-35);assert.equal(m.pose().stickLift,0);});
 test('save replay returns to live play with no extra score',()=>{const g=game('goalie');g.settings.replays=true;g.replayFrames=Array.from({length:20},()=>g.capture());const p=g.players[5];Object.assign(g.puck,{owner:null,x:p.x+1,z:p.z,y:.4,vx:-48,vz:0,vy:0,lastTeam:1,shot:true,lock:0});g.updatePuck(.01);g.update(.01,{});assert.equal(g.mode,'replay');g.skipReplay();assert.equal(g.mode,'play');assert.equal(g.stats.saves[0],1);assert.deepEqual(g.score,[0,0]);});
+test('manual mode requires blade contact and loses control on a sudden full sweep',()=>{
+ const g=game('skater');g.selected=0;const p=g.players[0];for(const q of g.players)q.active=q===p;Object.assign(p,{x:0,z:0,fx:1,fz:0});g.lastInput={mouseStick:true,manualContact:true,stickX:1,stickReach:0,stickLift:0};
+ Object.assign(g.puck,{owner:null,x:0,z:0,y:.25,vx:0,vz:0,vy:0,lock:0});g.updatePuck(.01);assert.equal(g.puck.owner,null);
+ Object.assign(g.puck,bladePosition(p,1,0));g.updatePuck(.01);assert.equal(g.puck.owner,0);g.updatePuck(.01);g.lastInput.stickX=-1;g.updatePuck(.01);assert.equal(g.puck.owner,null);
+});
+test('uploaded club art takes precedence and unsafe URLs fall back to a generated crest',async()=>{const {clubLogo}=await import('../team-builder.mjs');const photo='data:image/png;base64,AAAA';assert.equal(clubLogo({photo}),photo);assert.match(clubLogo({photo:'javascript:bad'}),/^data:image\/svg/);});
