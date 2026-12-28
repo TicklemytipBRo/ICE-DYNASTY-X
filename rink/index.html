@@ -16,7 +16,10 @@
     <section id="menu" class="menu">
       <div class="menu-heading"><div class="eyebrow"><span class="live-dash"></span> 32 NHL TEAMS / DAILY ROSTERS</div><h1>TAKE<br>THE <em>ICE.</em></h1><p>Every team. Every shift. Your ice.</p></div>
       <div class="match-card">
-        <div class="card-header"><span>QUICK MATCH</span><span class="pill">NHL EDITION</span></div><div class="mode-toggle" role="group" aria-label="Play mode"><button id="mode-skater" class="active" aria-pressed="true">SKATER MODE</button><button id="mode-goalie" aria-pressed="false">GOALIE MODE</button></div><p id="mode-description">Control your skaters. Build the play.</p>
+        <div style="display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap">
+<button class="secondary" style="flex:auto" onclick="document.getElementById('arena-studio').click()">ARENA CUSTOMIZER</button>
+<button class="secondary" style="flex:auto" onclick="document.getElementById('team-builder').click()">TEAM BUILDER</button>
+<button class="secondary" style="flex:auto" id="save-match">SAVE SETUP</button></div><div class="card-header"><span>QUICK MATCH</span><span class="pill">NHL EDITION</span></div><div class="mode-toggle" role="group" aria-label="Play mode"><button id="mode-skater" class="active" aria-pressed="true">SKATER MODE</button><button id="mode-goalie" aria-pressed="false">GOALIE MODE</button></div><p id="mode-description">Control your skaters. Build the play.</p>
         <div class="matchup">
           <div class="team-pick"><label for="home-team">YOUR TEAM</label><div class="team-badge" id="home-badge"><img src="./logos/EDM.svg" alt="Edmonton Oilers logo"></div><select id="home-team" aria-label="Your team"></select><small id="home-name"></small><button id="home-roster" class="roster-link">View roster</button></div>
           <span class="versus">VS</span>
@@ -50,5 +53,41 @@
     <noscript>This game needs JavaScript enabled to run.</noscript>
   </main>
   <script type="module" src="./bootstrap.mjs?v=studio4"></script>
-</body>
+<script>
+(()=>{
+const get=id=>document.getElementById(id),key='dx.quickSetup.1',fields=['home-team','away-team','difficulty','period-length'];
+get('save-match').onclick=e=>{
+ try{
+ localStorage.setItem(key,JSON.stringify([...fields.map(id=>get(id).value),get('mode-goalie').classList.contains('active')]));
+ e.target.textContent='SETUP SAVED ✓';
+ }catch{e.target.textContent='SAVE FAILED'}
+ setTimeout(()=>get('save-match').textContent='SAVE SETUP',2200);
+};
+const params=new URLSearchParams(location.search);
+if(params.has('dynasty'))return;
+function ready(){
+ if(!get('team-builder')||!get('loading').classList.contains('hidden'))return;
+ observer.disconnect();
+ try{
+ const data=JSON.parse(localStorage.getItem(key));
+ if(data){
+ fields.forEach((id,i)=>{
+ const field=get(id);
+ if([...field.options].some(o=>o.value===data[i])){
+ field.value=data[i];field.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ });
+ get(data[4]?'mode-goalie':'mode-skater').click();
+ }
+ }catch{}
+ const editor=params.get('edit');
+ if(editor==='arena'||editor==='team'){
+ get('skip-intro').click();
+ get(editor==='arena'?'arena-studio':'team-builder').click();
+ }
+}
+const observer=new MutationObserver(ready);
+observer.observe(get('loading'),{attributes:true,attributeFilter:['class']});ready();
+})();
+</script></body>
 </html>
