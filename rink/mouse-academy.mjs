@@ -1,4 +1,4 @@
-import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=physics1';
+import {ICE,bladeTarget,goalieEquipment} from './physics.mjs?v=shift360';
 export const LESSONS={
  skater:[
  ['Skate & glide','Use W A S D to build momentum. Release to glide, or hold B to stop.','move'],
@@ -14,7 +14,7 @@ export const LESSONS={
  ['Stick coverage','Sweep the blade left and right using the mouse.','sweep'],
  ['Butterfly save','Hold Space to spread your pads. Stop the incoming low shot.','butterfly'],
  ['Slide across','Tap Q or E to slide across the crease. Rest to recover stamina.','slide'],
- ['Stick save','Move your blade to the right near the ice. Deflect the incoming shot.','stick'],
+ ['Stick save','Pull back to your skates and extend fully to the right. Deflect the incoming shot.','stick'],
  ['Glove save','Hold G (or your glove binding) to extend the glove before contact.','glove'],
  ['Blocker save','Hold H (or your blocker binding) to extend the blocker before contact.','blocker'],
  ['Clear the crease','Sweep the loose puck out by striking it with the stick.','shot'],
@@ -37,7 +37,7 @@ export class MouseAcademy{
  launch(){
   const g=this.game,p=g.players[5],kind=this.step[2],hand=p.shootingHand||1;
   let target;
-  if(kind==='stick')target=bladeTarget(p,1,0,0,0);
+  if(kind==='stick')target=bladeTarget(p,1,0,0,0,0,true);
   else if(kind==='glove'||kind==='blocker')target=goalieEquipment({...p,glove:1,blocker:1}).find(e=>e.kind===kind).center;
   else if(kind==='free')target={x:p.x+.9,z:clamp(p.z+(g.random()-.5)*6,-3,3),y:g.random()*2.3+.23};
   else target={x:p.x+.8,z:p.z+1.55,y:.23};

@@ -27,7 +27,16 @@ export function installExpansion(api){
   },
   final(){if(reported)return true;reported=true;
    if(fixture&&career){recordResult(career,fixture,game.score,game.period>3);save(CAREER_KEY,career);fixture=null;showModal(`<h2 id="modal-title">RESULT SAVED.</h2><div class="final-score">${game.score.join('–')}</div><p>Your standings and schedule are saved in this browser.</p><button id="next-career" class="primary">SEASON HUB</button><button id="career-menu" class="secondary">MAIN MENU</button>`);$('next-career').onclick=()=>{returnToMenu();hub();};$('career-menu').onclick=returnToMenu;return true;}
-   const d=game.drill;if(!d)return false;let result=d.type==='shootout'?(game.score[0]>game.score[1]?'SHOOTOUT WIN!':'SHOOTOUT COMPLETE'):d.type==='skating'?`${d.gate}/8 GATES`:d.type==='passing'?`${d.success}/10 PASSES`:`${d.success}/${d.total} ${d.type==='goaliePractice'?'STOPS':'TARGET GOALS'}`;save('rink26.lastChallenge',{type:d.type,result,date:new Date().toISOString()});showModal(`<h2 id="modal-title">${result}</h2><p>${descriptions[d.type][1]}</p><button id="drill-again" class="primary">TRY AGAIN</button><button id="drill-menu" class="secondary">MAIN MENU</button>`);$('drill-again').onclick=()=>start(d.type);$('drill-menu').onclick=returnToMenu;return true;
+   const d=game.drill;if(!d)return false;
+   let timed='';
+   if(d.type==='skating'||d.type==='passing'){
+    const goal=d.type==='skating'?35:45,key='ice.time.'+(game.settings.practiceTheme||d.type);
+    const complete=d.type==='skating'?d.gate>=8:d.success>=10;
+    let best=Infinity;try{best=Number(storage?.getItem(key))||Infinity;}catch{}
+    if(complete&&d.time<best){best=d.time;save(key,best);}
+    timed='<p>'+ (complete?(d.time<=goal?'Target beaten · ':'Finished · ')+d.time.toFixed(2)+' s':'Time expired')+' / Target '+goal+' s · Best '+(Number.isFinite(best)?best.toFixed(2)+' s':'—')+'</p>';
+   }
+   let result=d.type==='shootout'?(game.score[0]>game.score[1]?'SHOOTOUT WIN!':'SHOOTOUT COMPLETE'):d.type==='skating'?`${d.gate}/8 GATES`:d.type==='passing'?`${d.success}/10 PASSES`:`${d.success}/${d.total} ${d.type==='goaliePractice'?'STOPS':'TARGET GOALS'}`;save('rink26.lastChallenge',{type:d.type,result,date:new Date().toISOString()});showModal(`<h2 id="modal-title">${result}</h2>${timed}<p>${descriptions[d.type][1]}</p><button id="drill-again" class="primary">TRY AGAIN</button><button id="drill-menu" class="secondary">MAIN MENU</button>`);$('drill-again').onclick=()=>start(d.type);$('drill-menu').onclick=returnToMenu;return true;
   }
  };
 }

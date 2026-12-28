@@ -1,4 +1,4 @@
-import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=physics1';
+import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck} from './physics.mjs?v=shift360';
 import {cardFactor} from './dynasty-engine.mjs?v=crease3';
 import { TEAMS } from './teams.mjs?v=booth-8';
 export { TEAMS };
@@ -100,7 +100,7 @@ export class HockeyGame {
       if(this.lastPass&&this.lastPass.team===p.team&&this.lastPass.from!==p.id&&this.elapsed-this.lastPass.time<6){
         const from=this.lastPass.from;this.emit('completepass',{team:p.team,player:from,playerName:this.players[from]?.name,target:p.id,targetName:p.name});
         if(this.drill?.type==='passing'&&p.team===0){this.drill.success++;this.drill.stage='pause';this.phaseTimer=.6;this.mode='frozen';}
-        if(this.settings.pro&&from===this.proId){this.proStats.passes++;this.assistTouch={time:this.elapsed};}
+        if(this.settings.pro&&!this.onBench&&from===this.proId){this.proStats.passes++;this.assistTouch={time:this.elapsed};}
       }
       this.lastPass=null;this.emit('pickup',{team:p.team,player:p.id,playerName:p.name});
       if(prevTeam!==p.team)k.shot=false;
@@ -111,7 +111,7 @@ export class HockeyGame {
     if(shot){
       k.shot=true;k.passTarget=null;p.strikeLock=.40;p.action=.26;this.stats.shots[p.team]++;
       if(this.drill)this.drill.shotTaken=true;
-      if(this.settings.pro&&p.id===this.proId)this.proStats.shots++;
+      if(this.settings.pro&&!this.onBench&&p.id===this.proId)this.proStats.shots++;
       this.icing={team:p.team,startX:p.x};
       this.emit('shot',{team:p.team,power:clamp(speed/90,0,1),player:p.id,playerName:p.name});
     }else if(speed>12){
@@ -130,7 +130,7 @@ export class HockeyGame {
     this.emit('goal',{team,score:[...this.score],scorerName:this.lastGoal.scorerName});
   }
   move(p,ax,az,dt,speed=16){
-    speed*=cardFactor(p.ovr);const manual=p.id===this.selected,face=manual&&Number.isFinite(this.lastInput.lookYaw)?this.lastInput.lookYaw:null;
+    speed*=cardFactor(p.ovr)*(1+(p.ovrBoost||0));const manual=p.id===this.selected&&!this.onBench,face=manual&&Number.isFinite(this.lastInput.lookYaw)?this.lastInput.lookYaw:null;
     if(face!==null&&ax*Math.cos(face)+az*Math.sin(face)<-.2)speed*=.73;
     skating(p,ax,az,dt,speed,manual&&this.lastInput.stop,face);
     this.bounds(p,.92,.17);
@@ -220,12 +220,13 @@ export class HockeyGame {
   }
   updateBlades(dt,input){
     for(const p of this.players){if(p.active===false)continue;let target;
-      if(p.id===this.selected){
+      if(p.id===this.selected&&!this.onBench){
         let side=input.stickX||0,reach=input.stickReach||0,lift=input.stickLift||0,angle=input.bladeAngle||0;
+        const manual=input.mouseStick&&!p.strike;
         if(p.strike){const s=p.strike;s.time+=dt;const t=s.time/s.duration;
           if(t<.42){reach=-.45;side=-s.side*.5;}else{reach=clamp((t-.42)*3,-.45,1);side=s.side*.9;}if(t>=1)p.strike=null;
         }
-        target=bladeTarget(p,side,reach,lift,angle,input.bladeTwist||0);
+        target=bladeTarget(p,side,reach,lift,angle,input.bladeTwist||0,manual);
       }else if(p.goalie){
         const side=clamp((this.puck.z-p.z)*(p.team===0?1:-1)*.22,-.8,.8);
         target=bladeTarget(p,side,-.16,0,0);p.shootingHand=p.hand==='L'?-1:1;
@@ -244,7 +245,7 @@ export class HockeyGame {
     if(this.mode==='faceoff'){this.phaseTimer-=dt;if(this.phaseTimer<=0){this.mode='play';this.waitingDraw=true;this.emit('puckdrop');}return;}
     if(this.mode==='frozen'){this.phaseTimer-=dt;if(this.phaseTimer<=0)this.faceoff(true,this.freezeZone);return;}
     if(this.mode==='goal'){
-      this.phaseTimer-=dt;if(this.phaseTimer<=0){if(this.period>3){this.mode='final';this.emit('final');}else{this.lineIndex=this.lineIndex.map(i=>i+1);this.assignLine(0);this.assignLine(1);this.faceoff();}}return;
+      this.phaseTimer-=dt;if(this.phaseTimer<=0){if(this.period>3){this.mode='final';this.emit('final');}else{this.lineIndex=this.lineIndex.map((i,t)=>this.settings.pro&&t===0?i:i+1);this.assignLine(0);this.assignLine(1);this.faceoff();}}return;
     }
     if(this.clock>0)this.clock=Math.max(0,this.clock-dt);
     if(this.clock<=0&&this.period<=3){
@@ -254,7 +255,7 @@ export class HockeyGame {
     this.puck.lock=Math.max(0,this.puck.lock-dt);
     if(this.settings.playerMode==='goalie')this.selected=5;
     const controlled=this.players[this.selected];this.shiftTime+=dt;
-    if(this.shiftTime>32&&this.puck.owner===null){this.changeLine(0);this.changeLine(1);}
+    if(!this.settings.pro&&this.shiftTime>32&&this.puck.owner===null){this.changeLine(0);this.changeLine(1);}
     const sprint=this.settings.playerMode!=='goalie'&&!!input.sprint&&this.stamina>.04&&Math.hypot(input.x??0,input.z??0)>.2;
     const moving=Math.hypot(input.x||0,input.z||0)>.05||controlled.slide>0||input.recenter||Math.hypot(controlled.vx,controlled.vz)>.6;
     this.stamina=clamp(this.stamina+(sprint?-.27:moving?(controlled.goalie?-.055:0):.31)*dt,0,1);
@@ -263,7 +264,7 @@ export class HockeyGame {
     for(const p of this.players){
       if(p.active===false)continue;
       if(p.id===this.selected&&p.goalie){this.manualGoalie(p,dt,input);}
-      else if(p.id===this.selected){if(p.stun>0)this.move(p,0,0,dt,0);else {this.move(p,input.x??0,input.z??0,dt,sprint?23:16.8);}}
+      else if(p.id===this.selected&&!this.onBench){if(p.stun>0)this.move(p,0,0,dt,0);else {this.move(p,input.x??0,input.z??0,dt,sprint?23:16.8);}}
       else this.ai(p,dt);
     }
     bodyContacts(this);

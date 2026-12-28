@@ -1,7 +1,7 @@
 // Rink coordinates are in scaled feet. The puck is never a child of a player.
 // All impulses use relative velocity at a contact; fixed 120 Hz updates and
 // smaller collision substeps keep even hard shots from tunnelling.
-export const ICE={x:59,z:28,floor:.23,gravity:32.2,puckRadius:.24,goalX:52,goalHalf:3.45,goalHeight:2.65,goalDepth:3.1,glassHeight:5.25};
+export const ICE={x:59,z:28,floor:.23,gravity:32.2,puckRadius:.24,goalX:52,goalHalf:3,goalHeight:3.15,goalDepth:3.1,glassHeight:5.25};
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const V=(x=0,y=0,z=0)=>({x,y,z});
 const mag=v=>Math.hypot(v.x,v.y,v.z);
@@ -14,7 +14,13 @@ const unit=(v,fallback=V(1,0,0))=>mag(v)>1e-6?scale(v,1/mag(v)):fallback;
 const vel=k=>V(k.vx,k.vy,k.vz);
 function setVel(k,v){const m=mag(v);if(m>90)v=scale(v,90/m);k.vx=v.x;k.vy=v.y;k.vz=v.z;}
 const local=(p,forward,height,side)=>V(p.x+p.fx*forward-p.fz*side,height,p.z+p.fz*forward+p.fx*side);
-export function bladeTarget(p,side=0,reach=0,lift=0,angle=0,twist=0){
+export function bladeTarget(p,side=0,reach=0,lift=0,angle=0,twist=0,manual=false){
+ if(manual){
+  // The target is a disk relative to the skates. Only the initial pose is forward.
+  const r=Math.hypot(side,reach),scale=3.6/Math.max(1,r);
+  const yaw=r>.045?Math.atan2(p.fz,p.fx)+Math.atan2(side,reach)+Math.PI/2+twist:(p.blade?.yaw??Math.PI/2);
+  return {...local(p,reach*scale,ICE.floor+clamp(lift,0,1)*1.2,side*scale),yaw,pitch:clamp(angle,-35,60)*Math.PI/180};
+ }
  const x=clamp(side,-1,1),z=clamp(reach,-1,1)+.55,a=Math.atan2(x,z);
  const radius=Math.min(3.6,1.1+Math.hypot(x,z)*1.65);
  const yaw=Math.atan2(p.fz,p.fx)+a;
@@ -33,8 +39,9 @@ export function goalieEquipment(p){
  const hand=p.shootingHand===-1?-1:1,low=p.butterfly;
  const glove=clamp(p.glove||0,0,1),blocker=clamp(p.blocker||0,0,1);
  return [
-  {center:local(p,.40,low?.52:.78,-(low?1.15:.48)),r:low?.79:.58,kind:low?'butterfly':'pad'},
-  {center:local(p,.40,low?.52:.78,low?1.15:.48),r:low?.79:.58,kind:low?'butterfly':'pad'},
+  {center:local(p,.65,low?.50:.78,-(low?1.17:.53)),r:low?.87:.66,kind:low?'butterfly':'pad'},
+  {center:local(p,.65,low?.50:.78,low?1.17:.53),r:low?.87:.66,kind:low?'butterfly':'pad'},
+  ...(low?[{center:local(p,.64,.51,0),r:.53,kind:'butterfly'}]:[]),
   {center:local(p,.16,low?1.52:2.15,0),r:low?.70:.78,kind:'body'},
   {center:local(p,.83+glove*.35,(low?1.38:1.92)+glove*.78,-hand*(1.04+glove*.67)),r:.52,kind:'glove'},
   {center:local(p,.80+blocker*.38,(low?1.35:1.88)+blocker*.52,hand*(1.00+blocker*.65)),r:.48,kind:'blocker'},
@@ -126,7 +133,9 @@ export function stepPuck(game,dt){
     const center=nearestOnBlade(k,b),bv=scale(sub(p.blade,p.prevBlade),1/dt);
     // Angular velocity transfers momentum from the blade heel or toe.
     const angular=(p.blade.yaw-p.prevBlade.yaw)/dt,offset=sub(center,b);bv.x-=angular*offset.z;bv.z+=angular*offset.x;
-    const hit=bounce(k,center,.145,bv,.58,Math.sin(b.pitch)*.48,.24);
+    // Cushion gentle touches and let hard sweeps spring off the blade.
+    const impact=Math.hypot(bv.x-k.vx,bv.z-k.vz),hard=clamp((impact-4)/25,0,1);
+    const hit=bounce(k,center,.145,bv,.09+.51*hard,Math.sin(b.pitch)*.48,.34-.14*hard);
     if(hit&&hit.impulse>.22)game.physicalTouch?.(p,hit,bv,'stick');
    }
    const equipment=p.goalie?goalieEquipment(p):[

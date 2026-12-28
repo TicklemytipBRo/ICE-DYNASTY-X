@@ -26,7 +26,7 @@ function launch(){
  const config={token,teams,homeCode:TEAMS[home],awayCode:TEAMS[away],rosters,role:$('dxRole').value,difficulty:$('dxDifficulty').value,periodLength:+$('dxPeriod').value,quality:$('dxQuality').value,chemistry:getChem(),day:state.seasonDay,year:state.year};
  active={config,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
  $('dxFixture').textContent=TEAMS[home]+' vs '+TEAMS[away]+' · Game '+(state.seasonGames+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=physics1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=shift360';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));
 }
 function closeArena(force=false){
  if(!active)return;if(!active.settled&&!force&&!confirm('Leave this unfinished match? No result or coins will be recorded.'))return;
@@ -116,11 +116,13 @@ function toolRow(withSave){
  b.style.cssText='cursor:pointer;background:#081828;color:'+color+';border:1px solid currentColor;border-radius:9px;padding:11px 14px;font:800 12px system-ui;letter-spacing:.04em';
  b.onclick=()=>click(b);row.append(b);return b;
  }
+ add('3D ARENA',()=>window.open('./rink/?v=shift360','_blank','noopener'),'#79f1ca');
+ add('BE A PRO 3D',()=>window.open('./rink/?v=shift360&career=1','_blank','noopener'),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
- const b=add(label,()=>window.open('./rink/?v=physics1&edit='+id,'_blank','noopener'));
+ const b=add(label,()=>window.open('./rink/?v=shift360&edit='+id,'_blank','noopener'));
  b.title='Opens Quick Match in a new tab. Save your design there.';
  }
- add('PHYSICS PRACTICE',()=>window.open('./rink/?v=physics1&practice=1','_blank','noopener'),'#ffd681');
+ add('PHYSICS PRACTICE',()=>window.open('./rink/?v=shift360&practice=1','_blank','noopener'),'#ffd681');
  if(withSave)add('SAVE GAME',saveRun,'#cefa54');
  return row;
 }

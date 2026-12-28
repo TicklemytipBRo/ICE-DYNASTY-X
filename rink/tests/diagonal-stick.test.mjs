@@ -26,10 +26,11 @@ function setup(hand,goalie,low=false,side=0,reach=0,pitch=-.5,loft=0,twist=0){
   return {view,rig,player};
 }
 const V=T.Vector3;
-test('skater and goalie shafts run diagonally from the visible hand to the heel',()=>{
+test('skater and goalie shafts run diagonally from the free grip to the heel',()=>{
   for(const hand of [1,-1])for(const [goalie,low] of [[false,false],[true,false],[true,true]]){
     const {view,rig}=setup(hand,goalie,low);
-    const grip=(goalie?view.fpModel.blocker:view.fpModel.wrist).getWorldPosition(new V());
+    assert.equal(view.fpModel,null);
+    const grip=rig.handle.clone();
     const top=rig.shaft.localToWorld(new V(0,.5,0));
     const base=rig.shaft.localToWorld(new V(0,-.5,0));
     assert.ok(top.distanceTo(grip)<1e-6);

@@ -1,6 +1,6 @@
-import {ICE} from './physics.mjs?v=physics1';
+import {ICE} from './physics.mjs?v=shift360';
 import * as T from './vendor/three.module.js';
-import {clubLogo} from './team-builder.mjs?v=studio4';
+import {clubLogo} from './team-builder.mjs?v=shift360';
 const $=id=>document.getElementById(id);
 const defaults={seat:'#214469',orientation:0,glass:'#a2ddff',opacity:12,screen:'Scoreboard',frame:'#17d9df',ads:'FROST FUEL | APEX ATHLETICS | NORTHLINE | HOME ICE | GLASSWATER',center:'Home logo',rotation:0,photo:''};
 let cfg={...defaults};try{Object.assign(cfg,JSON.parse(localStorage.getItem('ice.studio')))}catch{}
@@ -10,18 +10,19 @@ export function photoInput(file,img,done){
  const bitmap=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=384;const scale=384/Math.max(bitmap.width,bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,(384-w)/2,(384-h)/2,w,h);bitmap.close();img.src=c.toDataURL('image/webp',.88);done(img.src);}
  catch{alert('Choose a valid PNG, JPEG or WebP under 12 MB.');}};
 }
+export function arenaSettings(){return {...cfg};}
 export function openArena(api){
- let draft={...cfg};
+ let draft={...cfg,...(api.club()?.enabled?api.club().studio:null)};
  api.showModal('<div class="eyebrow">HOME ICE</div><h2 id="modal-title">ARENA CUSTOMIZER</h2><div class="motion-settings" id="studio"></div><label>Board ads · separate with |<input style="display:block;width:100%;padding:10px" id="ads" maxlength="170"></label><p>Center ice image</p><input id="iceFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="iceSample" width="72" height="72" style="object-fit:contain"><button class="primary" id="saveArena">SAVE ARENA</button><button class="secondary" id="defaultArena">RESTORE DEFAULTS</button><button class="secondary" id="closeArena">CANCEL</button>',api.hideModal);
  for(const [k,name,type] of [['seat','Seat color'],['orientation','Seat angle',[-35,35]],['glass','Glass tint'],['opacity','Glass opacity %',[0,45]],['screen','Jumbotron',['Scoreboard','Compact','Off']],['frame','Jumbotron trim'],['center','Center ice',['Home logo','Upload','Blank']],['rotation','Logo angle',[-180,180]]]){
  const l=document.createElement('label'),sel=type&&typeof type[0]==='string',el=document.createElement(sel?'select':'input');l.textContent=name+' ';if(sel)for(const o of type)el.add(new Option(o,o));else if(type){el.type='range';[el.min,el.max]=type;}else el.type='color';
  const out=document.createElement('output');l.append(out,el);$('studio').append(l);el.id='studio-'+k;el.value=draft[k];el.oninput=()=>{draft[k]=el.type==='range'?Number(el.value):el.value;if(el.type==='range')out.value=el.value+(k==='opacity'?'%':'°');};el.oninput();}
  $('ads').value=draft.ads;$('iceSample').src=draft.photo||clubLogo(api.club());photoInput($('iceFile'),$('iceSample'),url=>{draft.photo=url;draft.center=$('studio-center').value='Upload';});
- function save(next){try{localStorage.setItem('ice.studio',JSON.stringify(next));cfg=next;api.hideModal();api.refreshView();api.toast('Arena saved');}catch{api.toast('Unable to save. Check browser storage.');}}
+ function save(next){try{localStorage.setItem('ice.studio',JSON.stringify(next));cfg=next;if(api.club()?.enabled)api.saveStudio?.(next);api.hideModal();api.refreshView();api.toast('Arena saved');}catch{api.toast('Unable to save. Check browser storage.');}}
  $('saveArena').onclick=()=>{if(draft.center==='Upload'&&!draft.photo)return api.toast('Choose a center ice image');draft.ads=$('ads').value;save(draft);};$('defaultArena').onclick=()=>save({...defaults});$('closeArena').onclick=api.hideModal;
 }
 export function decorate(v,home){
- const d=v.decor;if(!d)return;
+ const d=v.decor;if(!d)return;const cfg=v.activeArena={...arenaSettings(),...home.studio};
  const seat=v.seats;seat.material.color.set(cfg.seat);
  const temp=new T.Object3D(),matrix=new T.Matrix4();
  v.seatBase??=seat.instanceMatrix.array.slice();
@@ -35,7 +36,7 @@ export function decorate(v,home){
  v.trim.color.set(cfg.frame);v.jumbo.scale.setScalar(cfg.screen==='Compact'?.65:1);v.homeName=home.short;v.scoreKey=null;
 }
 export function score(v){
- if(!v.jumbo)return;v.jumbo.visible=cfg.screen!=='Off'&&v.camera.position.y<18;if(!v.jumbo.visible)return;
+ if(!v.jumbo)return;const cfg=v.activeArena||arenaSettings();v.jumbo.visible=cfg.screen!=='Off'&&v.camera.position.y<18;if(!v.jumbo.visible)return;
  const g=v.game,t=Math.max(0,Math.ceil(g.clock||0)),key=[t,g.period,...g.score].join();if(key===v.scoreKey)return;v.scoreKey=key;const c=v.scoreTex.image,x=c.getContext('2d');x.fillStyle='#051226';x.fillRect(0,0,768,320);x.textAlign='center';x.fillStyle=cfg.frame;x.font='bold 44px Arial';x.fillText(v.homeName+'     •     PERIOD '+g.period+'     •     AWAY',384,62);x.fillStyle='white';x.font='900 146px Arial';x.fillText(g.score.join('  –  '),384,207);x.fillStyle='#ffd67a';x.font='bold 70px monospace';x.fillText(Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),384,292);v.scoreTex.needsUpdate=true;
 }
 export function net(v,s){

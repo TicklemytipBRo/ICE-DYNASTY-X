@@ -5,16 +5,17 @@ export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const CAMERAS=[['first','First person'],['chase','Over shoulder'],['follow','Puck follow'],['broadcast','Broadcast'],['overhead','Overhead']];
 export class MouseStick {
  constructor(){this.sensitivity=1;this.angle=0;this.reset();}
- reset(){this.side=0;this.reach=0;this.twist=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
+ reset(){this.side=0;this.reach=.56;this.twist=0;this.armed=false;this.armSide=0;this.armReach=0;this.history=[];this.lastGesture=-Infinity;this.gesture=null;}
  rotate(dx){this.twist=wrapAngle(this.twist+dx*this.sensitivity*.012);}
  tilt(direction){this.angle=clamp(this.angle+Math.sign(direction)*5,-35,60);}
- pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,stickLift:clamp((this.angle-28)/32+Math.max(0,this.reach-.80)*.25,0,1),stickArmed:this.armed};}
+ pose(){return {stickX:this.side,stickReach:this.reach,bladeAngle:this.angle,bladeTwist:this.twist,stickLift:clamp((this.angle-28)/32,0,1),stickArmed:this.armed};}
  move(dx,dy,time=performance.now()){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
   const sx=clamp(dx*this.sensitivity/105,-1.7,1.7),sy=clamp(-dy*this.sensitivity/110,-1.7,1.7);
-  this.side=clamp(this.side+sx,-1,1);this.reach=clamp(this.reach+sy,-1,1);
+  const x=this.side+sx,z=this.reach+sy,r=Math.max(1,Math.hypot(x,z));
+  this.side=x/r;this.reach=z/r;
   this.history.push({time,sx,sy});this.history=this.history.filter(x=>time-x.time<=155);
-  if(!this.armed&&this.reach<-.48&&time-this.lastGesture>340){this.armed=true;this.armSide=this.side;this.armReach=this.reach;this.history=[];}
+  if(!this.armed&&this.reach<-.18&&time-this.lastGesture>340){this.armed=true;this.armSide=this.side;this.armReach=this.reach;this.history=[];}
   else if(this.armed){
    if(this.reach<this.armReach){this.armReach=this.reach;this.armSide=this.side;}
    const sum=this.history.reduce((a,b)=>({x:a.x+b.sx,y:a.y+b.sy}),{x:0,y:0});

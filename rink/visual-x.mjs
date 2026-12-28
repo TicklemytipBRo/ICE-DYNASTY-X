@@ -31,7 +31,7 @@ export function buildAthlete(view,p,team){
  ell(torso,pants,[.51,.38,.78],[-.035,1.34,0],cloth);
  for(const s of [-1,1]){
   ell(torso,jersey,[.53,.35,.48],[0,2.94,s*.68],cloth);
-  ell(torso,trim,[.40,.17,.44],[-.03,3.03,s*.67],cloth);
+  ell(torso,trim,team.jersey==='shoulder'?[.53,.26,.53]:[.40,.17,.44],[-.03,3.03,s*.67],cloth);
  }
  ell(torso,trim,[.48,.14,.66],[0,1.62,0],cloth);
  ell(torso,accent,[.485,team.jersey==='hoops'?.15:.042,.665],[0,1.73,0],cloth);
@@ -58,7 +58,7 @@ export function buildAthlete(view,p,team){
   for(let i=0;i<3;i++)box(torso,ink,[.13,.035,.07],[-.22+i*.14,4.33,s*.20],{roughness:.5});
  }
  rod(torso,[.4,3.36,-.25],[.4,3.36,.25],.032,ink);
- if(!p.goalie){const visor=ell(torso,0xb8e2f5,[.10,.20,.45],[.53,3.79,0],{transparent:true,opacity:.22,roughness:.07,metalness:.15,depthWrite:false});visor.castShadow=false;}
+ if(!p.goalie){const visor=ell(torso,team.visorTint||0xb8e2f5,[.10,.20,.45],[.53,3.79,0],{transparent:true,opacity:.22,roughness:.07,metalness:.15,depthWrite:false});visor.castShadow=false;}
  else{
   ell(torso,p.team===0?team.color:0xf1f7fb,[.47,.51,.45],[.32,3.67,0],plastic);
   for(let y=3.38;y<=4.02;y+=.16)rod(torso,[.70,y,-.29],[.70,y,.29],.026,0xc9dce3);
@@ -90,9 +90,14 @@ export function buildAthlete(view,p,team){
   for(let j=0;j<3;j++)ell(fore,trim,[.15,.15,.08],[.24,-.65,-.16+j*.15],plastic);
   ell(fore,gear,[.18,.19,.17],[-.15,-.59,s*.23],plastic);
   if(p.goalie){
-   ell(leg,p.custom?p.pads:(team.pads||0xe4edf1),[.34,.69,.44],[.37,-.56,0],plastic);
-   for(let y=-.93;y<-.32;y+=.19)box(leg,trim,[.06,.08,.78],[.65,y,0],plastic);
-   for(let z of [-.22,.22])rod(leg,[.68,-1.11,z],[.68,.04,z],.03,accent);
+   const pad=new THREE.Group();group.add(pad);leg.userData.pad=pad;
+   const shell=p.pads||team.pads||0xeaf2fa;
+   box(pad,shell,[.49,1.66,.92],[0,0,0],plastic);
+   box(pad,shell,[.64,.30,.94],[.06,-.69,0],plastic);
+   for(const z of [-.39,.39])box(pad,trim,[.075,1.61,.11],[.26,0,z],plastic);
+   for(let j=0;j<3;j++)box(pad,accent,[.08,.064,.68],[.265,.53-j*.135,0],plastic);
+   box(pad,gear,[.07,.19,.70],[.26,-.42,0],plastic);
+
   }
  }
  let gloveGear=null,blockerGear=null;
@@ -121,6 +126,15 @@ export function buildAthlete(view,p,team){
 export function animateAthlete(v,p,speed,stride,selected,game){
  if(!v.arms)return;
  if(p.goalie&&v.gloveGear){
+  for(let i=0;i<2;i++){
+   const sign=i?1:-1,leg=v.legs[i],pad=leg.userData.pad;
+   const low=p.butterfly;
+   leg.rotation.x=low?-sign*1.35:0;
+   leg.rotation.z=low?-.52:0;
+   leg.position.x=low?-.21:0;
+   pad.position.set(.68,low?.51:.88,sign*(low?1.06:.53));
+   pad.rotation.x=low?-sign*Math.PI/2:0;
+  }
   const hand=p.shootingHand===-1?-1:1,g=p.glove||0,b=p.blocker||0,base=p.butterfly?1.62:1.92;
   v.gloveGear.position.set(.83+g*.35,base+g*.78,-hand*(1.04+g*.67));
   v.blockerGear.position.set(.80+b*.38,base-.04+b*.52,hand*(1+b*.65));
@@ -130,32 +144,10 @@ export function animateAthlete(v,p,speed,stride,selected,game){
  else v.stick.rotation.z=0;
 }
 export function buildViewmodel(view){
- const root=new THREE.Group();view.camera.add(root);root.visible=false;view.scene.add(view.camera);
- const gear=new THREE.Group(),keeper=new THREE.Group();root.add(gear,keeper);
- const m=(g,c,sc,pos,e)=>{const x=view.mesh(view.sphereGeometry,c,sc,pos,e);g.add(x);return x;};
- const box=(g,c,sc,pos,e)=>{const x=view.box(c,sc,pos,e);g.add(x);return x;};
- const rod=(g,a,b,r,c)=>view.rod(a,b,r,c,g);
- const plastic={roughness:.32,metalness:.12};
- const gloveColor=0x172637,white=0xf2f6fa;
- const wrist=new THREE.Group();gear.add(wrist);
- const sleeve=m(wrist,0x225e91,[.24,.23,.65],[.38,-.28,.42]);
- sleeve.rotation.set(.47,.68,0);
- m(wrist,gloveColor,[.23,.20,.255],[0,0,0],plastic);
- for(let i=0;i<4;i++)m(wrist,0x43576e,[.057,.082,.12],[-.145+i*.095,.08,.132],plastic);
- m(keeper,white,[.33,.35,.53],[-.71,-.81,-1.10],plastic);const blockerArm=m(keeper,white,[.27,.29,.66],[.71,-.81,-1.10],plastic);
- blockerArm.rotation.set(.55,.41,0);
- const armOffset=new THREE.Vector3(.25,-.36,.52);
- const glove=m(keeper,white,[.38,.29,.31],[-.76,-.51,-1.65],plastic);glove.rotation.z=-.45;
- for(let j=0;j<4;j++)rod(keeper,[-1.02+j*.14,-.62,-1.86],[-1.02+j*.14,-.38,-1.86],.018,0x354657);
- const blocker=box(keeper,white,[.54,.33,.18],[.70,-.48,-1.68],plastic);const blockerStripe=box(keeper,0x264a71,[.47,.08,.20],[.70,-.39,-1.70]);
- return{root,gear,keeper,wrist,glove,blocker,blockerStripe,blockerArm,armOffset};
+ view.scene.add(view.camera);
+ return null;
 }
-export function updateViewmodel(view,active,p){
- const m=view.fpModel;m.root.visible=!!(active&&p);if(!m.root.visible)return;
- m.root.scale.x=view.hand||1;m.gear.visible=!p.goalie&&!!p.blade;m.keeper.visible=p.goalie;
- m.root.position.y=Math.sin((p.skate||0)*2.05)*.018*Math.min(1,Math.hypot(p.vx,p.vz)/14);
- m.keeper.position.y=p.butterfly?-.16:0;m.glove.position.set(-.76-(p.glove||0)*.25,-.51+(p.glove||0)*.46,-1.65-(p.glove||0)*.25);m.blocker.visible=m.blockerArm.visible=m.blockerStripe.visible=!!p.blade;
-}
+export function updateViewmodel(){}
 export function buildCrowd(view){
  const random=(i)=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
  const people=[],bounds=[];

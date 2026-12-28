@@ -1,5 +1,5 @@
-import {ICE,bladeTarget} from './physics.mjs?v=physics1';
-import {HockeyGame,clamp} from './engine.mjs?v=physics1';
+import {ICE,bladeTarget} from './physics.mjs?v=shift360';
+import {HockeyGame,clamp} from './engine.mjs?v=shift360';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {
@@ -14,13 +14,13 @@ export class HockeyGamePlus extends HockeyGame {
  switchPlayer(){if(this.drill&&this.drill.type!=='passing')return;super.switchPlayer();}
  changeLine(team=0){if(this.drill)return false;return super.changeLine(team);}
  applyCustom(){const p=this.players[this.settings.playerMode==='goalie'?5:0];if(!p||!this.customPlayer)return;Object.assign(p,{...this.customPlayer,custom:true,nhlId:-1,lastName:this.customPlayer.name,role:p.goalie?'G':'C'});this.selected=p.id;this.rosterVersion++;}
- assignLine(team){super.assignLine(team);if(team===0&&this.customPlayer)this.applyCustom();}
+ assignLine(team){super.assignLine(team);if(team===0&&this.customPlayer&&!this.onBench)this.applyCustom();}
  faceoff(announce=true,zone={x:0,z:0}){super.faceoff(announce,zone);this.faceoffTap=null;this.icing=null;this.applyPenalties();}
- applyPenalties(){for(const p of this.players)p.active=!(this.penalties??[]).some(n=>n.id===p.id&&n.time>0);if(this.players[this.selected]?.active===false)this.selected=this.players.find(p=>p.team===0&&!p.goalie&&p.active)?.id??5;}
+ applyPenalties(){for(const p of this.players)p.active=!(this.penalties??[]).some(n=>n.id===p.id&&n.time>0);if(!this.settings.pro&&this.players[this.selected]?.active===false)this.selected=this.players.find(p=>p.team===0&&!p.goalie&&p.active)?.id??5;}
  drawFaceoff(){if(this.mode!=='faceoff'||this.settings.playerMode==='goalie')return false; if(this.faceoffTap===null){this.faceoffTap=this.phaseTimer;this.emit('drawtiming',{good:this.phaseTimer<=.32&&this.phaseTimer>=0});}return true;}
  whistle(message,zone){this.ruleMessage=message;this.faceoff(true,zone);this.emit('whistle',{message});}
  physicalHit(p,victim,approach){
-  if(this.settings.pro&&p.id===this.proId)this.proStats.hits++;
+  if(this.settings.pro&&!this.onBench&&p.id===this.proId)this.proStats.hits++;
   if(p.custom&&p.style==='power'&&p.checkIntent>0){victim.stun=Math.max(victim.stun,.35);}
   if(this.settings.rules&&!this.training&&!this.drill&&p.checkIntent>0&&this.penalties.filter(n=>n.team===p.team).length<2&&dist(victim,this.puck)>5)this.pendingHit={p,zone:{x:p.team===0?-36:36,z:p.z>=0?12:-12}};
  }
@@ -65,7 +65,7 @@ export class HockeyGamePlus extends HockeyGame {
   if(keeper){carrier.x=-8;carrier.z=(this.random()-.5)*(this.settings.practiceTheme==='storm'?46:34);}
   if(d.type==='passing')this.players.filter(p=>p.team===0&&!p.goalie).forEach((p,i)=>{p.x=-20+i*9;p.z=i%2?14:-12;});
   if(d.type==='skating'){this.gates=[[-20,-15],[0,15],[20,-15],[38,10],[25,20],[0,-20],[-25,12],[-40,0]];this.selected=0;}
-  this.puck.owner=null;this.puck.lastOwner=null;this.puck.lastTeam=null;this.puck.x=carrier.x+(carrier.team===0?2.55:-2.55);this.puck.z=carrier.z;d.fired=false;this.puck.y=.23;this.puck.vx=this.puck.vz=this.puck.vy=0;this.puck.lock=0;this.puck.shot=false;this.target={z:(d.attempt%2?1:-1)*2.8};if(this.settings.practiceTheme==='aurora')this.gates=[[-25,-18],[-12,18],[0,-18],[12,18],[28,-18],[40,18],[15,0],[-35,0]];if(this.settings.practiceTheme==='ocean')this.players.filter(p=>p.team===0&&!p.goalie).forEach((p,i)=>{p.x=-32+i*15;p.z=i%2?20:-20;});this.rosterVersion++;
+  this.puck.owner=null;this.puck.lastOwner=null;this.puck.lastTeam=null;this.puck.x=carrier.x+(carrier.team===0?2.55:-2.55);this.puck.z=carrier.z;d.fired=false;this.puck.y=.23;this.puck.vx=this.puck.vz=this.puck.vy=0;this.puck.lock=0;this.puck.shot=false;this.target={z:(d.attempt%2?1:-1)*(ICE.goalHalf-.85)};if(this.settings.practiceTheme==='aurora')this.gates=[[-25,-18],[-12,18],[0,-18],[12,18],[28,-18],[40,18],[15,0],[-35,0]];if(this.settings.practiceTheme==='ocean')this.players.filter(p=>p.team===0&&!p.goalie).forEach((p,i)=>{p.x=-32+i*15;p.z=i%2?20:-20;});this.rosterVersion++;
  }
  finishAttempt(scored=false){const d=this.drill;if(!d||d.stage==='pause'||d.stage==='done')return;
   if(d.type==='goaliePractice'&&!scored&&this.score[1]===d.conceded&&this.stats.saves[0]>(d.savedAtStart??0))d.success++;d.stage='pause';this.phaseTimer=1.4;this.mode='frozen';

@@ -1,20 +1,80 @@
-import {HockeyGamePlus} from './upgrade-engine.mjs?v=physics1';
-import {clamp} from './engine.mjs?v=physics1';
+import {HockeyGamePlus} from './upgrade-engine.mjs?v=shift360';
+import {clamp} from './engine.mjs?v=shift360';
+import {tendency} from './development.mjs?v=shift360';
 export class EliteGame extends HockeyGamePlus {
- start(settings={},rosters){this.proStats={goals:0,assists:0,shots:0,saves:0,hits:0,passes:0};this.assistTouch=null;super.start(settings,rosters);this.proId=settings.playerMode==='goalie'?5:0;this.shiftRemaining=25+(settings.pro?.trust??50)*.2;this.benchRemaining=0;this.goalieRecovery=0;}
+ start(settings={},rosters){if(settings.pro)settings={...settings,pro:{line:2,morale:60,chemistry:50,...settings.pro}};
+ this.benchRemaining=0;this.changing=false;this.benchWide=false;this.proStats={ice:0,goals:0,assists:0,shots:0,saves:0,hits:0,passes:0};this.assistTouch=null;super.start(settings,rosters);this.proId=settings.playerMode==='goalie'?5:0;this.shiftRemaining=this.shiftLength;
+ if(settings.pro){this.lineIndex[0]=settings.pro.line-1;this.assignLine(0);}this.benchRemaining=0;this.goalieRecovery=0;}
  initialSelected(){return this.settings.pro?this.settings.playerMode==='goalie'?5:0:super.initialSelected();}
  switchPlayer(){if(this.settings.pro){this.selected=this.proId;this.emit('prohint',{message:'Player lock is on. Earn your own shift.'});return;}super.switchPlayer();}
- changeLine(team=0){if(this.settings.pro&&team===0){if(this.settings.playerMode==='goalie')return false;this.shiftRemaining=25+(this.settings.pro.trust??50)*.2;this.benchRemaining=5;this.emit('probench');return true;}return super.changeLine(team);}
+ get onBench(){return !!(this.settings.pro&&this.benchRemaining>0);}
+ get shiftLength(){return [0,50,43,36,30][this.settings.pro?.line||2];}
+ changeLine(team=0){
+  if(!this.settings.pro||team!==0)return super.changeLine(team);
+  if(this.proId===5||this.onBench||this.mode!=='play')return false;
+  this.shiftRemaining=0;this.changing=true;return true;
+ }
+ enterBench(){
+  this.changing=false;this.benchRemaining=10+(this.settings.pro.line||2)*4;
+  this.lineIndex[0]=(this.lineIndex[0]+1)%4;
+  this.players[0].custom=false;this.assignLine(0);this.swapAtGate();
+  this.emit('bench');
+ }
+ swapAtGate(){
+  const p=this.players[0];
+  Object.assign(p,{x:-9,z:-26,vx:0,vz:5,blade:null,prevBlade:null,aiBlade:null,strike:null,aiSwing:0});
+  this.charge=0;this.assistTouch=null;this.lastPass=null;
+  this.replayFrames=[];this.savePending=false;
+  if(this.puck.lastOwner===0)this.puck.lastOwner=null;
+ }
+ benchReplay(){
+  if(!this.onBench||this.mode!=='play'||this.replayFrames.length<10)return;
+  this.replay={frames:this.replayFrames.slice(-150),time:0,live:this.capture(),resume:true};this.mode='replay';
+ }
  gainPuck(p){const pass=this.lastPass;super.gainPuck(p);if(this.settings.pro){if(p.team===1)this.assistTouch=null;if(pass?.from===this.proId&&p.team===0&&p.id!==this.proId){this.proStats.passes++;this.assistTouch={time:this.elapsed};}this.selected=this.proId;}}
  pass(p=this.players[this.selected],input){return super.pass(p,input);}
  shoot(power,p=this.players[this.selected],aim){return super.shoot(power,p,aim);}
  check(p=this.players[this.selected]){const ok=super.check(p);if(ok&&this.settings.pro&&p.id===this.proId)this.proStats.hits++;return ok;}
- goal(team){if(this.settings.pro&&team===0){if(this.puck.lastOwner===this.proId)this.proStats.goals++;else if(this.assistTouch&&this.elapsed-this.assistTouch.time<8)this.proStats.assists++;}this.assistTouch=null;super.goal(team);}
- move(p,ax,az,dt,speed){const attrs=this.settings.pro?.attributes;super.move(p,ax,az,dt,attrs&&p.id===this.proId?(speed??16)*(1+(attrs.skating-65)*.005):speed);}
- ai(p,dt){super.ai(p,dt);const form=this.settings.seasonForm?.[p.team];if(form&&!p.goalie){const f=1+((form.form||0)*.005-(form.injury?1:0)*.012);p.vx*=Math.pow(f,dt*10);p.vz*=Math.pow(f,dt*10);}}
+ goal(team){if(this.settings.pro&&!this.onBench&&team===0){if(this.puck.lastOwner===this.proId)this.proStats.goals++;else if(this.assistTouch&&this.elapsed-this.assistTouch.time<8)this.proStats.assists++;}this.assistTouch=null;super.goal(team);}
+ move(p,ax,az,dt,speed){const attrs=this.settings.pro?.attributes;super.move(p,ax,az,dt,attrs&&p.id===this.proId&&!this.onBench?(speed??16)*(1+(attrs.skating-65)*.005)*(.83+.17*this.stamina)*(this.settings.pro.hurt ? .88 : 1)*(1+(this.settings.pro.morale-50)*.001):speed);}
+ ai(p,dt){
+  const pro=this.settings.pro;
+  if(pro&&!p.goalie){
+   const boost=p.team===0?(pro.chemistry-50)*.001:(pro.rival ? .045 : 0)+(tendency(this.settings.away)[1]-1)*(this.settings.away%3===2&&Math.abs(this.puck.z)<14?0:1);
+   p.ovrBoost=boost;
+  }
+  super.ai(p,dt);const form=this.settings.seasonForm?.[p.team];if(form&&!p.goalie){const f=1+((form.form||0)*.005-(form.injury?1:0)*.012);p.vx*=Math.pow(f,dt*10);p.vz*=Math.pow(f,dt*10);}}
  goalie(p,dt,skill){const dir=p.team===0?1:-1,k=this.puck,arrival=(p.x-k.x)/(k.vx||.001);p.readTimer=(p.readTimer??0)-dt;if(p.readTimer<=0){const screened=this.players.some(q=>!q.goalie&&Math.abs(q.x-p.x)<14&&Math.abs(q.z-p.z)<2);p.readTimer=screened?.22:.09;p.readZ=clamp(k.z+(arrival>0&&arrival<1?k.vz*arrival:k.z*-.35),-3.7,3.7);p.readX=-dir*(Math.abs(k.x)<35?48:49.5);p.butterfly=k.owner===null&&arrival>0&&arrival<.3&&k.y<1.4;}
  const speed=({rookie:7,pro:10,allstar:12}[this.settings.difficulty]||10)*(p.team===0?1:skill);p.vz+=clamp((p.readZ-p.z)*6-p.vz,-speed*5*dt,speed*5*dt);p.vz=clamp(p.vz,-speed,speed);p.z=clamp(p.z+p.vz*dt,-5.5,5.5);p.x+=(p.readX-p.x)*Math.min(1,dt*3);p.fx=dir;p.fz=clamp((k.z-p.z)*.025,-.5,.5);}
  manualGoalie(p,dt,input){const was=p.butterfly;super.manualGoalie(p,dt,input);if(was&&!p.butterfly)this.goalieRecovery=.18;if(this.goalieRecovery>0){this.goalieRecovery-=dt;p.vx*=Math.exp(-dt*7);p.vz*=Math.exp(-dt*7);}if(p.slide>0){p.vz*=Math.exp(-dt*1.0);}if(p.x<=-51.1&&p.vx<0)p.vx=0;if(Math.abs(p.z)>=12)p.vz=0;}
- update(dt,input){if(this.settings.pro&&this.mode==='play'){this.selected=this.proId;if(this.benchRemaining>0){this.benchRemaining-=dt;const p=this.players[this.proId];input={...input,x:0,z:0,shoot:false};if(this.settings.playerMode!=='goalie'){const dx=-p.x,dz=-23-p.z,n=Math.hypot(dx,dz);if(n>2)input={x:dx/n,z:dz/n};}this.stamina=Math.min(1,this.stamina+dt*.2);}else if(this.settings.playerMode!=='goalie'){this.shiftRemaining-=dt;if(this.shiftRemaining<=0&&this.puck.owner!==this.proId)this.changeLine();}}
- super.update(dt,input);if(this.settings.pro){this.selected=this.proId;this.proStats.saves=this.settings.playerMode==='goalie'?this.stats.saves[0]:0;}}
+ update(dt,input={}){
+  if(this.settings.pro&&this.mode==='play'){
+   this.selected=this.proId;
+   if(this.shiftTime>42){super.changeLine(1);if(this.proId===5)super.changeLine(0);}
+   if(this.onBench){
+    this.benchRemaining=Math.max(0,this.benchRemaining-dt);input={};
+    this.stamina=Math.min(1,this.stamina+dt*.1);
+    if(!this.onBench){
+     this.lineIndex[0]=this.settings.pro.line-1;this.assignLine(0);this.swapAtGate();
+     this.shiftRemaining=this.shiftLength;this.emit('shiftstart');
+    }
+   }else if(this.proId!==5){
+    this.shiftRemaining-=dt;this.proStats.ice+=dt;
+    if(this.shiftRemaining<=0)this.changing=true;
+    if(this.changing){
+     const p=this.players[0],dx=-9-p.x,dz=-26-p.z,n=Math.hypot(dx,dz);
+     if(n<2.8||this.shiftRemaining< -7){this.enterBench();input={};}
+     else input={x:dx/n,z:dz/n,lookYaw:Math.atan2(dz,dx)};
+    }
+   }
+  }
+  super.update(dt,input);
+  if(this.settings.pro){
+   this.selected=this.proId;
+   this.proStats.saves=this.proId===5?this.stats.saves[0]:0;
+   if(this.mode==='play'&&this.proId!==5&&!this.onBench){
+    this.stamina=Math.min(this.stamina,.35+.65*clamp(this.shiftRemaining/this.shiftLength,0,1));
+   }
+  }
+ }
 }

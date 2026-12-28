@@ -28,7 +28,8 @@ test('wheel pitch and physical swing produce loft',()=>{
  const m=new MouseStick();m.tilt(1);assert.equal(m.angle,5);for(let i=0;i<20;i++)m.tilt(1);assert.equal(m.angle,60);assert(m.pose().stickLift>.7);
 });
 test('manual blast aims along blade contact instead of goal center',()=>{
- const g=game();place(g,2.5,0);advance(g,18,{stickReach:.2,stickX:-.7});advance(g,14,{stickReach:.2,stickX:.9});
+ const g=game();place(g,2.5,0);// Put the blade at the puck depth in the centred control disk.
+ advance(g,18,{stickReach:2.5/3.6,stickX:-.7});advance(g,14,{stickReach:2.5/3.6,stickX:.7});
  assert(Math.abs(g.puck.vz)>2);assert.equal(g.puck.owner,null);
 });
 test('skates accelerate, glide, brake, countersteer and retain facing when skating backward',()=>{
