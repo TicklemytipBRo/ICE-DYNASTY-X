@@ -43,8 +43,8 @@ function openArena(config,onResult=null){
  const fixture=config.fixture;
  active={config,onResult,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
  $('dxExit').textContent=config.career?'Return to Be a Pro':'Return to franchise';
- $('dxFixture').textContent=TEAMS[fixture[1]]+' @ '+TEAMS[fixture[0]]+' · '+(config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=procareer1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
+ $('dxFixture').textContent=TEAMS[fixture[1]]+' @ '+TEAMS[fixture[0]]+' · '+(config.training?'Training · ':config.development?'Affiliate · ':config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=legends1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
 }
 window.dxOpenCareer=(config,onResult)=>openArena({...config,token:crypto.randomUUID?.()||String(Date.now())+Math.random(),career:true},onResult);
 function closeArena(force=false){
@@ -63,9 +63,9 @@ window.addEventListener('message',e=>{
 function settle(msg){
  if(active.settled)return;const c=active.config;
  if(c.career){
-  const r=msg.result;if(!r||!Array.isArray(r.score)||r.score.length!==2||r.score.some(n=>!Number.isInteger(n)||n<0||n>200)||r.score[0]===r.score[1]||!r.personal)return;
+  const r=msg.result;if(!r||!Array.isArray(r.score)||r.score.length!==2||r.score.some(n=>!Number.isInteger(n)||n<0||n>200)||(!c.training&&r.score[0]===r.score[1])||!r.personal||(c.training&&!r.drill))return;
   if(active.onResult?.(r,c)!==true)return;
-  active.settled=true;active.frame.contentWindow.postMessage({type:'DX_ACK',token:c.token},location.origin);toast('Career game recorded.');return;
+  active.settled=true;active.frame.contentWindow.postMessage({type:'DX_ACK',token:c.token},location.origin);toast(c.training?'Training recorded.':c.development?'Development recorded.':'Career game recorded.');return;
  }
  if(c.year!==state.year||c.day!==state.seasonDay||c.gameIndex!==state.seasonGames||c.teams[0]!==state.userTeam||state.phase!=='regular'||JSON.stringify(c.fixture)!==JSON.stringify(nextFixture()))return;
  const result=msg.result;if(!result||!Array.isArray(result.score)||result.score.length!==2||result.score.some(x=>!Number.isInteger(x)||x<0||x>200)||result.score[0]===result.score[1])return;

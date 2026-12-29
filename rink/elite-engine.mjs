@@ -1,5 +1,5 @@
-import {HockeyGamePlus} from './upgrade-engine.mjs?v=procareer1';
-import {clamp} from './engine.mjs?v=variety2';
+import {HockeyGamePlus} from './upgrade-engine.mjs?v=legends1';
+import {clamp} from './engine.mjs?v=legends1';
 import {tendency} from './development.mjs?v=shift360';
 export class EliteGame extends HockeyGamePlus {
  start(settings={},rosters){if(settings.pro)settings={...settings,pro:{line:2,morale:60,chemistry:50,...settings.pro}};

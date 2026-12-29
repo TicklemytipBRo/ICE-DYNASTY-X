@@ -166,7 +166,7 @@ export function buildCrowd(view){
  const palette=[0xd56836,0x234f76,0x29394c,0xe8edf3,0x427a91,0x768ba3,0x151d27,0xb44040,0x9e3d76,0x4f8558];
  const dummy=new THREE.Object3D(),q=new THREE.Quaternion(),axis=new THREE.Vector3(0,1,0);
  const place=(mesh,i,p,offset,scale,rot=0,color)=>{const off=new THREE.Vector3(...offset);q.setFromAxisAngle(axis,p.rot);off.applyQuaternion(q);dummy.position.set(p.x+off.x,p.y+off.y,p.z+off.z);dummy.rotation.set(0,p.rot,rot);dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(color!=null)mesh.setColorAt(i,new THREE.Color(color));};
- const signs=[],foam=[];const slogans=['MAKE SOME NOISE','GO FOR THE CUP','LET’S GO!','ICE DYNASTY','THE NEXT SHIFT','WE BELIEVE','HOME ICE','SHOOT!'];
+ const signs=[],foam=[],towels=[];const slogans=['MAKE SOME NOISE','GO FOR THE CUP','LET’S GO!','ICE DYNASTY','THE NEXT SHIFT','WE BELIEVE','HOME ICE','SHOOT!'];
  const signTextures=slogans.map((s,i)=>textPlane(s,i%2?'#ffffff':'#172943',256,96,{bg:i%2?'#255578':'#f0c94c',size:43}));
  const signGeo=new THREE.PlaneGeometry(2.45,.94),handShape=new THREE.Shape();handShape.moveTo(-.28,0);handShape.lineTo(-.43,.46);handShape.lineTo(-.32,.77);handShape.lineTo(-.19,.77);handShape.lineTo(-.19,1.56);handShape.quadraticCurveTo(-.19,1.72,0,1.72);handShape.quadraticCurveTo(.19,1.72,.19,1.56);handShape.lineTo(.19,.79);handShape.lineTo(.39,.63);handShape.lineTo(.39,.22);handShape.lineTo(.27,0);handShape.closePath();
  const handGeo=new THREE.ExtrudeGeometry(handShape,{depth:.12,bevelEnabled:true,bevelSize:.025,bevelThickness:.03,bevelSegments:1,steps:1});const handMats=[view.material(0xf0c94c),view.material(0xe55434),view.material(0x5ed6ed)];
@@ -174,14 +174,16 @@ export function buildCrowd(view){
   place(meshes.seat,i,p,[0,-.5,-.46],[1.29,1.25,.18]);place(meshes.body,i,p,[0,.30,0],[.60,.73,.38],0,shirt);place(meshes.head,i,p,[0,1.20,.03],[.34,.38,.31],0,skin);place(meshes.hair,i,p,[0,1.37,-.045],[.35,.25,.32],0,hair);
   for(let s of [-1,1]){let j=i*2+(s>0?1:0);place(meshes.leg,j,p,[s*.28,-.37,.28],[.27,.32,.62],0,0x243345);place(meshes.arm,j,p,[s*.50,.22,.13],[.19,.40,.22],s*.19,shirt);}
   if(i%43===0&&p.row>0){let o=new THREE.Mesh(signGeo,signTextures[i%signTextures.length].m);o.position.set(p.x,p.y+2.15,p.z);o.rotation.y=p.rot;view.scene.add(o);signs.push({o,p,phase:random(i)*6});}
+  if(i%67===0&&p.row>0){const o=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.7),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));o.position.set(p.x,p.y+1.75,p.z);o.rotation.y=p.rot;view.scene.add(o);towels.push({o,p,phase:random(i)*6});}
   if(i%29===0&&p.row>0){let o=new THREE.Mesh(handGeo,handMats[i%3]);o.position.set(p.x+.55,p.y+1.03,p.z);o.rotation.y=p.rot;view.scene.add(o);foam.push({o,p,phase:random(i)*6});}
  });
  Object.values(meshes).forEach(m=>{m.instanceMatrix.needsUpdate=true;view.scene.add(m);});
- view.crowdFans={signs,foam,count:people.length};
+ view.crowdFans={signs,foam,towels,count:people.length};
 }
 export function animateCrowd(view){
  if(!view.crowdFans)return;const t=view.visualTime,amp=(view.flash>0||view.reaction>0)?.28:.075;
  for(const {o,p,phase} of view.crowdFans.signs){o.position.y=p.y+2.2+Math.sin(t*3+phase)*amp;o.rotation.z=Math.sin(t*2+phase)*amp;}
+ for(const {o,p,phase} of view.crowdFans.towels||[]){const cheer=view.flash>0||view.reaction>0;o.position.y=p.y+1.65+(cheer?.5*Math.sin(t*7+phase):0);o.rotation.z=cheer?Math.sin(t*10+phase)*1.2:.13;}
  for(const {o,p,phase} of view.crowdFans.foam){o.rotation.z=Math.sin(t*3.2+phase)*((view.flash>0||view.reaction>0)?.5:.13);o.position.y=p.y+1.03+Math.sin(t*2.7+phase)*amp;}
 }
 export function setupReflection(view){
@@ -203,3 +205,4 @@ export function drawReflection(view){
  view.iceMesh.visible=false;if(view.fpModel)view.fpModel.root.visible=false;r.clippingPlanes=[view.mirrorClip];r.shadowMap.autoUpdate=false;
  r.setRenderTarget(view.mirrorTarget);r.clear();r.render(scene,m);r.setRenderTarget(null);r.clippingPlanes=old;r.shadowMap.autoUpdate=shadow;view.iceMesh.visible=true;if(view.fpModel)view.fpModel.root.visible=fp;
 }
+

@@ -59,12 +59,12 @@ export function skating(p,ax,az,dt,speed,stop=false,facing=null){
  let next;
  if(stop)next=scale(v,Math.exp(-dt*10));
  else if(enabled){
-  const forward=dot(v,n),lateral=sub(v,scale(n,forward)),turn=forward<0?4.8:3.1;
-  const acceleration=forward<0?37:24;
+  const forward=dot(v,n),lateral=sub(v,scale(n,forward)),edge=Math.abs(forward)/(mag(v)||1),turn=forward<0?5.9:2.4+edge*1.8;
+  const acceleration=forward<0?39:21+edge*5;
   const ahead=forward+clamp(speed-forward,-acceleration*dt,acceleration*dt);
   next=add(scale(n,ahead),scale(lateral,Math.exp(-dt*turn)));
   if(mag(next)>speed*1.15)next=scale(next,speed*1.15/mag(next));
- }else next=scale(v,Math.exp(-dt*(p.stun>0?1.7:.48)));
+ }else next=scale(v,Math.exp(-dt*(p.stun>0?1.7:.39)));
  p.vx=next.x;p.vz=next.z;
  if(Number.isFinite(facing)){p.fx=Math.cos(facing);p.fz=Math.sin(facing);}
  else if(enabled){const a=Math.atan2(p.fz,p.fx),b=Math.atan2(n.z,n.x),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));const y=a+clamp(delta,-dt*5,dt*5);p.fx=Math.cos(y);p.fz=Math.sin(y);}
@@ -130,7 +130,7 @@ export function stepPuck(game,dt){
   const old=V(k.x,k.y,k.z),t=(i+1)/steps;
   k.vy-=ICE.gravity*h;
   k.x+=k.vx*h;k.y+=k.vy*h;k.z+=k.vz*h;
-  if(k.y<ICE.floor){k.y=ICE.floor;k.vy=k.vy<-2?-k.vy*.31:0;const s=Math.hypot(k.vx,k.vz),drag=Math.max(0,s-.42*h)*Math.exp(-.115*h)/Math.max(s,.00001);k.vx*=drag;k.vz*=drag;}
+  if(k.y<ICE.floor){k.y=ICE.floor;k.vy=k.vy<-2?-k.vy*.31:0;const s=Math.hypot(k.vx,k.vz),drag=Math.max(0,s-.42*h)*Math.exp(-.115*h)/Math.max(s,.00001);k.vx*=drag;k.vz*=drag;const turn=clamp((k.spin||0)*.033*h,-.1,.1),vx=k.vx;k.vx=vx*Math.cos(turn)-k.vz*Math.sin(turn);k.vz=vx*Math.sin(turn)+k.vz*Math.cos(turn);k.spin=(k.spin||0)*Math.exp(-h*.75);}
   else {k.vx*=Math.exp(-.025*h);k.vz*=Math.exp(-.025*h);}
   for(const p of players){
    if(p.stun>0.3)continue;
@@ -147,7 +147,7 @@ export function stepPuck(game,dt){
     const receive=p.aiReceive&&p.id!==game.selected&&!p.goalie&&!drawContact;
     const hit=bounce(k,center,.145,bv,drawContact?.14:receive?.075:.09+.51*hard,drawContact||receive?0:Math.sin(b.pitch)*.48,receive?.48:.34-.14*hard);
     if(hit&&drawContact){k.vy=clamp(k.vy,-2,1.5);const drawSpeed=Math.hypot(k.vx,k.vz);if(drawSpeed>25){k.vx*=25/drawSpeed;k.vz*=25/drawSpeed;}}
-    if(hit&&hit.impulse>.22)game.physicalTouch?.(p,hit,bv,'stick');
+    if(hit&&hit.impulse>.22){k.spin=clamp((k.spin||0)*.55+(bv.x*Math.sin(b.yaw)-bv.z*Math.cos(b.yaw))*.065,-8,8);game.physicalTouch?.(p,hit,bv,'stick');}
    }
    const equipment=p.goalie?goalieEquipment(p):[
     {center:local(p,.04,.50,-.42),r:.40,kind:'skate'},
@@ -178,3 +178,18 @@ export function stepPuck(game,dt){
  k.spin=(k.spin||0)*Math.exp(-dt*.8);
 }
 
+
+
+export function stickContacts(game,dt){
+ const ps=game.players.filter(p=>p.active!==false&&!p.goalie&&p.blade&&p.prevBlade);
+ for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
+  const a=ps[i],b=ps[j];if(a.team===b.team||Math.hypot(a.x-b.x,a.z-b.z)>7)continue;
+  const d=Math.hypot(a.blade.x-b.blade.x,a.blade.y-b.blade.y,a.blade.z-b.blade.z);
+  const va=Math.hypot(a.blade.x-a.prevBlade.x,a.blade.z-a.prevBlade.z)/dt,vb=Math.hypot(b.blade.x-b.prevBlade.x,b.blade.z-b.prevBlade.z)/dt;
+  if(d>.46||va+vb<12||a.stickCheckUntil>game.elapsed||b.stickCheckUntil>game.elapsed)continue;
+  const winner=va>vb?a:b,loser=winner===a?b:a;
+  loser.blade={...loser.blade,y:Math.min(4.65,loser.blade.y+.28+Math.min(.4,Math.abs(va-vb)*.012))};
+  a.stickCheckUntil=b.stickCheckUntil=game.elapsed+.45;
+  game.emit('stickcheck',{team:winner.team,player:winner.id,playerName:winner.name,target:loser.id,targetName:loser.name});
+ }
+}

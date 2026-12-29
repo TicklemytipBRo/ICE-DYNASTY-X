@@ -1,6 +1,6 @@
 // Team decisions are deliberately slower than the physics tick. A plan changes
 // with the play, not on every frame. All puck movement still comes from contact.
-import {ICE,clamp,bladeTarget} from './physics.mjs?v=variety2';
+import {ICE,clamp,bladeTarget} from './physics.mjs?v=legends1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const dirOf=t=>t===0?1:-1;
 const unit=(x,z)=>{const m=Math.hypot(x,z)||1;return {x:x/m,z:z/m};};
@@ -8,7 +8,7 @@ const rink=(x,z)=>({x:clamp(x,-56.7,56.7),z:clamp(z,-25.9,25.9)});
 const random=g=>clamp(g.random(),0,.999999);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const speed=k=>Math.hypot(k.vx,k.vz);
-const manual=(g,p)=>p.id===g.selected&&!g.onBench;
+const manual=(g,p)=>p.id===g.selected&&!g.onBench||!!g.remoteInput&&p.id===g.remotePlayer;
 const skaters=(g,t)=>g.players.filter(p=>p.team===t&&!p.goalie&&p.active!==false);
 const difficulty=(g,t)=>t===0?1:({rookie:.81,pro:1,allstar:1.13}[g.settings.difficulty]||1);
 function pick(g,options){
@@ -39,8 +39,10 @@ export function updateTactics(g,dt){
   if(!state)state=g.tactics[team]={time:0,styleTime:0,style:null,pursuer:null,lastKind:null};
   state.time-=dt;state.styleTime-=dt;
   if(state.styleTime<=0){
-   const styles=['rush','cycle','counter','forecheck'].filter(x=>x!==state.style);
-   state.style=styles[Math.floor(random(g)*styles.length)];state.styleTime=3.5+random(g)*4.5;
+   const styles=['rush','cycle','counter','forecheck','protect','pinch'].filter(x=>x!==state.style);
+   const differential=g.score[team]-g.score[1-team],late=g.period>=3&&g.clock<g.settings.periodLength*.45;
+   const weights=styles.map(kind=>({kind,weight:late&&differential<0&&['rush','pinch','forecheck'].includes(kind)?3:late&&differential>0&&['protect','counter'].includes(kind)?4:1}));
+   state.style=pick(g,weights).kind;state.styleTime=3.5+random(g)*4.5;
   }
   const lead=clamp(speed(k)*.017,.12,.60),target=rink(k.x+k.vx*lead,k.z+k.vz*lead);
   if(state.time<=0||state.pursuer!==null&&!candidates.some(p=>p.id===state.pursuer)){
@@ -81,6 +83,9 @@ export function choosePlay(g,p,state){
   if(state.style==='cycle'&&['cycle','pass'].includes(o.kind))o.weight*=1.55;
   if(state.style==='counter'&&['pass','clear'].includes(o.kind))o.weight*=1.35;
   if(state.style==='forecheck'&&o.kind==='carry')o.weight*=1.25;
+  if(state.style==='protect'&&['clear','cycle','pass'].includes(o.kind))o.weight*=1.6;if(state.style==='protect'&&o.kind==='carry')o.weight*=.6;
+  if(state.style==='pinch'&&['shot','carry'].includes(o.kind))o.weight*=1.65;
+  if(o.kind==='pass'&&Math.abs(k.z)>15&&Math.abs(o.z)<8)o.weight*=1.4;
  }
  const choice=pick(g,options);const n=unit(choice.x-k.x,choice.z-k.z);
  // A wall-side puck must be approached from playable ice, not outside a board.
@@ -196,3 +201,4 @@ export function drawBlade(g,p,input){
  const at=lerp(-.93,1.35,clamp((draw.age-plan.delay)/.135,0,1));
  return worldBlade(p,o.x+n.x*at,o.z+n.z*at,Math.atan2(n.z,n.x)+Math.PI/2);
 }
+

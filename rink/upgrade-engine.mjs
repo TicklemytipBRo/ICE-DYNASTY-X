@@ -1,10 +1,10 @@
-import {ICE,bladeTarget} from './physics.mjs?v=variety2';
-import {HockeyGame,clamp} from './engine.mjs?v=variety2';
+import {ICE,bladeTarget} from './physics.mjs?v=legends1';
+import {HockeyGame,clamp} from './engine.mjs?v=legends1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {
  start(settings={},rosters=null){
-  this.pendingHit=null;this.saveClip=null;this.savePending=false;this.lastSaveReplay=-Infinity;this.drawSide=0;this.training=null;this.customPlayer=null;this.penalties=[];this.ruleMessage='';this.icing=null;this.faceoffTap=null;this.shotType='wrist';this.aimZ=0;this.aimHeight=1.8;this.replayFrames=[];this.replay=null;this.drill=null;this.lastPass=null;this.diveTime=0;
+  this.pendingHit=null;this.delayedPenalty=null;this.saveClip=null;this.savePending=false;this.lastSaveReplay=-Infinity;this.drawSide=0;this.training=null;this.customPlayer=null;this.penalties=[];this.ruleMessage='';this.icing=null;this.faceoffTap=null;this.shotType='wrist';this.aimZ=0;this.aimHeight=1.8;this.replayFrames=[];this.replay=null;this.drill=null;this.lastPass=null;this.diveTime=0;
   super.start(settings,rosters);this.matchType=settings.matchType??'exhibition';
   if(settings.customPlayer?.enabled){this.customPlayer={...settings.customPlayer};this.applyCustom();}else this.customPlayer=null;
   if(['shootout','goaliePractice','shooting','passing','skating'].includes(this.matchType)){
@@ -22,9 +22,13 @@ export class HockeyGamePlus extends HockeyGame {
  physicalHit(p,victim,approach){
   if(this.settings.pro&&!this.onBench&&p.id===this.proId)this.proStats.hits++;
   if(p.custom&&p.style==='power'&&p.checkIntent>0){victim.stun=Math.max(victim.stun,.35);}
-  if(this.settings.rules&&!this.training&&!this.drill&&p.checkIntent>0&&this.penalties.filter(n=>n.team===p.team).length<2&&dist(victim,this.puck)>5)this.pendingHit={p,zone:{x:p.team===0?-36:36,z:p.z>=0?12:-12}};
+  if(this.settings.rules&&!this.training&&!this.drill&&!this.delayedPenalty&&p.checkIntent>0&&this.penalties.filter(n=>n.team===p.team).length<2&&dist(victim,this.puck)>5)this.pendingHit={p,zone:{x:p.team===0?-36:36,z:p.z>=0?12:-12}};
  }
- resolvePendingHit(){const h=this.pendingHit;if(!h)return false;this.pendingHit=null;const p=h.p;this.stats.penalties[p.team]++;this.penalties.push({id:p.id,team:p.team,time:30});this.whistle('INTERFERENCE · 30 SECOND MINOR',h.zone);this.emit('penalty',{team:p.team,player:p.id,playerName:p.name});return true;}
+ resolvePendingHit(){
+  if(this.pendingHit&&!this.delayedPenalty){this.delayedPenalty={...this.pendingHit,until:this.elapsed+4};this.pendingHit=null;this.emit('delayedpenalty',{team:this.delayedPenalty.p.team,playerName:this.delayedPenalty.p.name});}
+  const h=this.delayedPenalty;if(!h)return false;
+  if(this.puck.lastTeam!==h.p.team&&this.elapsed<h.until)return false;
+  this.delayedPenalty=null;this.pendingHit=null;const p=h.p;this.stats.penalties[p.team]++;this.penalties.push({id:p.id,team:p.team,time:30});this.whistle('INTERFERENCE · 30 SECOND MINOR',h.zone);this.emit('penalty',{team:p.team,player:p.id,playerName:p.name});return true;}
  check(p=this.players[this.selected]){return super.check(p);}
 
  move(p,ax,az,dt,speed=16){
@@ -94,7 +98,7 @@ export class HockeyGamePlus extends HockeyGame {
  }
  update(dt,input={}){
   if(this.mode==='play'&&this.savePending){this.savePending=false;this.replay={frames:this.saveClip,time:0,live:this.capture(),resume:true};this.mode='replay';}
-  if(this.mode==='replay'){this.replay.time+=dt;const i=Math.floor(this.replay.time*30);if(i>=this.replay.frames.length)this.skipReplay();else this.pose(this.replay.frames[i]);return;}
+  if(this.mode==='replay'){this.replay.time+=dt*(this.replay.rate??1);const i=Math.floor(this.replay.time*30);if(i>=this.replay.frames.length)this.skipReplay();else this.pose(this.replay.frames[i]);return;}
   if(['menu','intro','paused','intermission','final'].includes(this.mode))return;
   if(this.training){this.aimZ=Number.isFinite(input.mouseAimZ)?clamp(input.mouseAimZ,-4.35,4.35):this.aimZ;this.aimHeight=Number.isFinite(input.mouseAimHeight)?input.mouseAimHeight:this.aimHeight;this.clock=999;this.shiftTime=0;super.update(dt,{...input,aim:this.aimZ});return;}
   if(this.drill){this.aimZ=Number.isFinite(input.mouseAimZ)?clamp(input.mouseAimZ,-4,4):clamp(this.aimZ+(input.aimDirection??0)*dt*6,-4,4);this.aimHeight=Number.isFinite(input.mouseAimHeight)?clamp(input.mouseAimHeight,.35,3.2):clamp(this.aimHeight+(input.aimVertical??0)*dt*3,.35,3.2);this.updateDrill(dt,{...input,aim:this.aimZ});return;}
