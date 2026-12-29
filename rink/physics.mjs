@@ -144,7 +144,7 @@ export function stepPuck(game,dt){
     const drawContact=game.draw?.age<.62;
     // The referee's drop is a low-energy stick contest, not a full slapshot.
     // Reduce the bounce only during the draw and keep normal loft in live play.
-    const receive=p.aiReceive&&p.id!==game.selected&&!p.goalie&&!drawContact;
+    const receive=p.aiReceive&&(game.settings.manager||p.id!==game.selected)&&!p.goalie&&!drawContact;
     const hit=bounce(k,center,.145,bv,drawContact?.14:receive?.075:.09+.51*hard,drawContact||receive?0:Math.sin(b.pitch)*.48,receive?.48:.34-.14*hard);
     if(hit&&drawContact){k.vy=clamp(k.vy,-2,1.5);const drawSpeed=Math.hypot(k.vx,k.vz);if(drawSpeed>25){k.vx*=25/drawSpeed;k.vz*=25/drawSpeed;}}
     if(hit&&hit.impulse>.22){k.spin=clamp((k.spin||0)*.55+(bv.x*Math.sin(b.yaw)-bv.z*Math.cos(b.yaw))*.065,-8,8);game.physicalTouch?.(p,hit,bv,'stick');}

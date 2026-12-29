@@ -110,7 +110,7 @@ export class HockeyGame {
     if(this.draw&&this.draw.age<.62)return;
     if(p.strikeLock>0||hit.impulse<3||swing<5)return;
     const dir=p.team===0?1:-1,travel=(ICE.goalX*dir-k.x)/(k.vx||.0001),cross=k.z+k.vz*travel;
-    const intendedShot=p.id!==this.selected&&p.aiStroke?.kind==='shot';
+    const intendedShot=(this.settings.manager||p.id!==this.selected)&&p.aiStroke?.kind==='shot';
     const shot=travel>0&&travel<(intendedShot?3.1:2.5)&&Math.abs(cross)<ICE.goalHalf+(intendedShot?6:5)&&speed>(intendedShot?18:23);
     if(shot){
       k.shot=true;k.passTarget=null;p.strikeLock=.40;p.action=.26;this.stats.shots[p.team]++;
@@ -122,7 +122,7 @@ export class HockeyGame {
       p.strikeLock=.30;k.shot=false;
       const mates=this.players.filter(q=>q.active!==false&&q.team===p.team&&q.id!==p.id&&!q.goalie);
       const target=mates.map(q=>{const t=((q.x-k.x)*k.vx+(q.z-k.z)*k.vz)/(speed*speed);return {q,t,gap:Math.hypot(q.x-k.x-k.vx*t,q.z-k.z-k.vz*t)};}).filter(o=>o.t>0&&o.t<3&&o.gap<5.5).sort((a,b)=>a.gap-b.gap)[0];
-      const intended=p.id!==this.selected&&p.aiStroke?.kind==='pass'?mates.find(q=>q.id===p.aiStroke.to):null;
+      const intended=(this.settings.manager||p.id!==this.selected)&&p.aiStroke?.kind==='pass'?mates.find(q=>q.id===p.aiStroke.to):null;
       const mate=target?.q||intended;
       if(mate){this.lastPass={team:p.team,from:p.id,to:mate.id,time:this.elapsed};k.passTarget=mate.id;this.emit('pass',{team:p.team,player:p.id,playerName:p.name,target:mate.id,targetName:mate.name});}
       else if(!this.lastPass||this.lastPass.from!==p.id){this.lastPass=null;k.passTarget=null;}
@@ -245,7 +245,7 @@ export class HockeyGame {
         p.glove=clamp((p.glove||0)+dt*(high&&sideOfPuck*p.shootingHand<0?5:-4),0,1);p.blocker=clamp((p.blocker||0)+dt*(high&&sideOfPuck*p.shootingHand>0?5:-4),0,1);
       }else target=p.aiBlade||bladeTarget(p);
       const drawPlan=this.draw?.plans.find(q=>q.id===p.id);
-      setBlade(p,target,dt,drawPlan?drawPlan.speed:p.id===this.selected||this.remoteInput&&p.id===this.remotePlayer?58:(p.aiSpeed||29));
+      setBlade(p,target,dt,drawPlan?drawPlan.speed:!this.settings.manager&&p.id===this.selected||this.remoteInput&&p.id===this.remotePlayer?58:(p.aiSpeed||29));
     }
   }
   update(dt,input={}){
