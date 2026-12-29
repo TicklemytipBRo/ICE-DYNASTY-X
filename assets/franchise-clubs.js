@@ -65,14 +65,47 @@ function lesson(role){const isG=role==='goalie',rows=isG?[[key(role,'up')+' '+ke
  return '<div class="dx-lesson-grid">'+rows.map(([k,v])=>'<div><kbd>'+k+'</kbd><span>'+esc(v)+'</span></div>').join('')+'</div><div class="notice">Settings in the rink let you change mouse sensitivity, handedness, camera tilt and key bindings. The puck never attaches automatically.</div><div class="buttons"><button class="btn green" type="button" onclick="dxClubs.practice(\''+role+'\')">▶ Launch guided 3D '+(isG?'goalie':'skater')+' practice</button><button class="btn secondary" type="button" onclick="dxClubs.review(\''+role+'\')">'+(tutSession[role+'3d']?'✓ Reviewed':'I understand the controls')+'</button></div><p class="sub">Practice is optional and never affects franchise standings, coins or career stats.</p>';
 }
 function review(role){tutSession[role+'3d']=true;renderTutorial();}
-function practice(role){window.dxOpenTutorial?.(role,()=>review(role));}
+function practice(role){if(!window.dxOpenTutorial?.(role,()=>review(role)))toast('Practice could not start. Review the controls and continue, or try again.');}
 function basics(){return '<div class="dx-lesson-grid">'+[['PACKS','Use earned coins to improve your starter cards. Check each pack’s displayed odds.'],['LINEUP','Auto build or assign four forward lines, three defensive pairs and two goalies.'],['SEASON','Play only the scheduled opponent in 3D or simulate the game. Finished games advance the regular season.'],['DYNASTY HUB','Auction surplus cards, scout prospects, train and negotiate trades before the deadline.'],['BE A PRO','Create your own player, earn XP and complete live or simulated games.'],['SAVE','Use Save Game to keep a manual checkpoint; a fresh entry starts a new run. Custom designs stay available.']].map(([k,v])=>'<div><b>'+k+'</b><span>'+v+'</span></div>').join('')+'</div><button class="btn green" onclick="dxClubs.reviewBasics()">'+(tutSession.basics?'✓ Reviewed':'I understand these basics')+'</button>';}
 function reviewBasics(){tutSession.basics=true;renderTutorial();}
 window.dxClubs={wheel,bindWheels,logo,profiles,saveProfile,activeClub,openBuilder,lesson,review,practice,basics,reviewBasics};
-const oldTutorial=renderTutorial;renderTutorial=function(){oldTutorial();bindWheels($('tutorial'));};
+// The final V6 training camp calls renderUltimateTutorial, not the legacy
+// renderTutorial. Keep both call paths on the same active guide.
+SIMPLE_TUT_STEPS.splice(6,0,
+ {title:'Run Your Franchise',desc:'Learn the core modes, economy and save behavior before entering the season.',tips:['Only play the opponent on your schedule.','Custom clubs retain their designs across fresh runs.']},
+ {title:'3D Skater Academy',desc:'Learn the independent stick and skating controls, then try a guided session if you want.',tips:['A puck moves only through physical contact.','Adjust your camera, mouse sensitivity and handedness in rink settings.']},
+ {title:'3D Goalie Academy',desc:'Learn crease movement, stamina, butterfly, saves and free-puck stickhandling.',tips:['Practice lateral slides, recovery and tracking.','Practice never changes official career or season statistics.']}
+);
+const oldUltimate=renderUltimateTutorial;
+const oldStart=startTutorial;
+const oldTutorial=renderTutorial;
+const oldSimpleDone=simpleTutDone;
+simpleTutDone=function(i){if(i===6)return !!tutSession.basics;if(i===7)return !!tutSession.skater3d;if(i===8)return !!tutSession.goalie3d;if(i===9)return true;return oldSimpleDone(i);};
+renderUltimateTutorial=function(){
+ oldUltimate();
+ const t=$('tutorial'),card=t?.querySelector('.simpleTutCard');
+ if(!card)return;
+ if(UTT.step===0){card.innerHTML=wheel(state.userTeam,'tutorial');bindWheels(card);}
+ if(UTT.step===2){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.textContent=UTT.drag?'✓ Sample lineup assigned':'Assign sample card (click or tap)';b.disabled=UTT.drag;b.onclick=()=>{UTT.drag=true;renderUltimateTutorial();};card.append(b);}
+ if(UTT.step===6)card.innerHTML=basics();
+ if(UTT.step===7)card.innerHTML=lesson('skater');
+ if(UTT.step===8)card.innerHTML=lesson('goalie');
+ if(UTT.step===9)card.innerHTML='<div class="notice tutorialStatusOk">✓ Training camp complete. Choose Franchise or Be A Pro next.</div>';
+};
+startTutorial=function(force=false){tutSession={team:!!state.userTeam,basics:false,skater3d:false,goalie3d:false};tutTeam=state.userTeam;return oldStart(force);};
+renderTutorial=function(){if($('tutorial')?.classList.contains('simpleTutorial'))return renderUltimateTutorial();oldTutorial();bindWheels($('tutorial'));};
+// In a 33-club expansion league one team rests; a demo must never create
+// an undefined opponent or require exactly 16 games from a malformed slate.
+simpleLeagueDemo=function(){
+ const clubs=Object.keys(TEAMS).filter(n=>n!==state.userTeam), shuffled=shuffle(clubs);
+ const pairs=state.userTeam&&shuffled.length?[[state.userTeam,shuffled.shift()]]:[];
+ for(let i=0;i+1<shuffled.length;i+=2)pairs.push([shuffled[i],shuffled[i+1]]);
+ UTT.demoGames=pairs.map(([a,b])=>generateScore(a,b));UTT.league=UTT.demoGames.length>0;renderUltimateTutorial();
+};
+
 const oldTeam=renderTeam;renderTeam=function(){oldTeam();const select=$('teamSelect');if(!select)return;let box=$('dx-team-wheel-host');if(!box){box=document.createElement('div');box.id='dx-team-wheel-host';select.closest('.filters')?.after(box);if(!box.isConnected)select.parentElement.after(box);}box.innerHTML=wheel(state.userTeam,'team');bindWheels(box);select.disabled=!unlocked();};
 const oldChoose=chooseTeam;chooseTeam=function(){const t=$('teamSelect')?.value;if(t&&TEAMS[t]!=='EXP')selectNHL(t,'team');else if(t===state.userTeam)toast(t+' selected.');else oldChoose();};
-window.addEventListener('storage',e=>{if(e.key==='rink26.clubs'||e.key==='rink26.club'){if(dialog&&e.key==='rink26.clubs')drawBuilder();if($('tutorial')?.classList.contains('show')&&tutStep===0)renderTutorial();if($('team')?.classList.contains('active'))renderTeam();}});
+window.addEventListener('storage',e=>{if(e.key==='rink26.clubs'||e.key==='rink26.club'){if(dialog&&e.key==='rink26.clubs')drawBuilder();if($('tutorial')?.classList.contains('show')&&UTT.step===0)renderTutorial();if($('team')?.classList.contains('active'))renderTeam();}});
 document.addEventListener('keydown',e=>{if(dialog&&e.key==='Escape'){e.preventDefault();closeBuilder();}});
 renderTeam();if($('tutorial')?.classList.contains('show'))renderTutorial();
 })();
