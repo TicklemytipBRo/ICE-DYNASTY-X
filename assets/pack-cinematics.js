@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- const PACKS={pro:{name:'Pro Pack',short:'PRO',accent:'#65dcff',secondary:'#bd8aff'},elite:{name:'Elite Pack',short:'ELITE',accent:'#ffda82',secondary:'#bf81ff'},daily:{name:'Free Pack',short:'DAILY',accent:'#7affbd',secondary:'#65dcff'},goalie:{name:'Goalie Pack',short:'GOALIE',accent:'#6cbaff',secondary:'#8cfaff'}};
+ const PACKS={starter:{name:'80 OVR Starter Pack',short:'80 OVR',accent:'#77eaff',secondary:'#3292f0'},starterGoalie:{name:'80 OVR Crease Pack · 2 Goalies',short:'CREASE',accent:'#8bffca',secondary:'#1ca888'},pro:{name:'Pro Pack',short:'PRO',accent:'#65dcff',secondary:'#bd8aff'},elite:{name:'Elite Pack',short:'ELITE',accent:'#ffda82',secondary:'#bf81ff'},daily:{name:'Free Pack',short:'DAILY',accent:'#7affbd',secondary:'#65dcff'},goalie:{name:'Goalie Pack',short:'GOALIE',accent:'#6cbaff',secondary:'#8cfaff'}};
  const THEMES={ice:['#91e5ff','#4777ff'],gold:['#ffdc83','#e79136'],green:['#8effbd','#17c78d'],burgundy:['#fba5c9','#a94169'],mono:['#c9d0e2','#64738d']};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let sequence=0,timers=[],current=null,previousFocus=null,audio=null,activeGoalVideo=null;
@@ -153,3 +153,4 @@
   }
  });
 })();
+

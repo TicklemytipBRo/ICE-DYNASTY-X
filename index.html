@@ -1282,7 +1282,7 @@ function resetFreshRun(){
  fresh.settings=Object.assign(fresh.settings,prefs.settings||{});
  fresh.musicUrl=typeof prefs.musicUrl==='string'?prefs.musicUrl:'';
  fresh.musicService=prefs.musicService==='apple'?'apple':'spotify';
- activeSaveId='run';replaceLiveState(fresh);ensureStarterClub();buildOwnedLineup();
+ activeSaveId='run';replaceLiveState(fresh);state.starterPackOpened=0;state.starterGranted=false;
  liveGameToken++;liveGame=null;lineupTapSelection=null;window.franchiseDynasty?.init();
 }
 function bootFreshSaveBuild(){resetFreshRun()}
@@ -1308,7 +1308,7 @@ function escapeHtmlV6(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;
 function renderCommandDock(){const rec=slotRecord(activeSaveId),s=document.getElementById('commandSave'),p=document.getElementById('commandPhase');if(s)s.textContent=rec?.name||'Save';if(p)p.textContent=state.phase==='regular'&&state.seasonGames===0?'PRESEASON':String(state.phase||'regular').toUpperCase();}
 
 // Neutral NHL intro: never uses a selected franchise logo or franchise colors.
-renderStartScreen=function(){ensureV6UI();const logo=document.getElementById('startTeamLogo'),lab=document.getElementById('startSaveLabel'),tip=document.getElementById('startTip');if(!logo)return;logo.innerHTML='<img src="https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" alt="NHL" onerror="this.parentElement.textContent=\'NHL\'">';const rec=slotRecord(activeSaveId);lab.textContent='FRESH RUN • NO SAVED PROGRESS';tip.textContent='20 starter cards • 80 OVR max • Upgrade through purchased packs.';const center=document.querySelector('.startCenter');if(center&&!center.querySelector('.startNhlTag'))center.insertAdjacentHTML('afterbegin','<div class="startNhlTag">NHL EXPERIENCE • ALL 32 CLUBS</div>');};
+renderStartScreen=function(){ensureV6UI();const logo=document.getElementById('startTeamLogo'),lab=document.getElementById('startSaveLabel'),tip=document.getElementById('startTip');if(!logo)return;logo.innerHTML='<img src="https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" alt="NHL" onerror="this.parentElement.textContent=\'NHL\'">';const rec=slotRecord(activeSaveId);lab.textContent='FRESH RUN • NO SAVED PROGRESS';tip.textContent='Open 4 free training packs • 20 players • 80 OVR max.';const center=document.querySelector('.startCenter');if(center&&!center.querySelector('.startNhlTag'))center.insertAdjacentHTML('afterbegin','<div class="startNhlTag">NHL EXPERIENCE • ALL 32 CLUBS</div>');};
 showStartScreen=function(){window.__introCleared=false;document.getElementById('modeSelect')?.classList.remove('show');document.getElementById('tutorial')?.classList.remove('show');document.getElementById('startScreen')?.classList.remove('leaving');renderStartScreen();document.getElementById('startScreen')?.classList.add('show')};
 enterIceDynasty=function(){resetFreshRun();refreshAllV6();window.__introCleared=true;const screen=document.getElementById('startScreen');screen?.classList.add('leaving');setTimeout(()=>{screen?.classList.remove('show','leaving');startTutorial(true)},state.settings.motion==='reduced'?20:520)};
 openStartSettings=function(){window.__introCleared=true;document.getElementById('startScreen')?.classList.remove('show');show('settings')};
@@ -1423,7 +1423,7 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 </script>
 
 
-<script src="assets/pack-cinematics.js?v=6"></script>
+<script src="assets/pack-cinematics.js?v=starter4"></script>
 <script src="assets/dynasty-hub.js?v=clubwheel1"></script>
 <script src="assets/music-dock.js?v=1"></script>
 <script id="mobileEditionScript">
@@ -1642,7 +1642,7 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 <script src="assets/league-schedule.js?v=1"></script>
 <script src="assets/dynasty-x.js?v=clubwheel1"></script>
 <script src="assets/bap-career.js?v=legends1"></script>
-<link rel="stylesheet" href="assets/franchise-clubs.css?v=clubwheel1"><script src="assets/franchise-clubs.js?v=clubfix2"></script>
+<link rel="stylesheet" href="assets/franchise-clubs.css?v=starter4"><script src="assets/franchise-clubs.js?v=starter4"></script>
 <script src="assets/studio-intro.js?v=1"></script>
 </body>
 </html>

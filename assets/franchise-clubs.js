@@ -76,23 +76,64 @@ SIMPLE_TUT_STEPS.splice(6,0,
  {title:'3D Skater Academy',desc:'Learn the independent stick and skating controls, then try a guided session if you want.',tips:['A puck moves only through physical contact.','Adjust your camera, mouse sensitivity and handedness in rink settings.']},
  {title:'3D Goalie Academy',desc:'Learn crease movement, stamina, butterfly, saves and free-puck stickhandling.',tips:['Practice lateral slides, recovery and tracking.','Practice never changes official career or season statistics.']}
 );
+// Four free, tutorial-only packs. The final pack supplies both goalies.
+const STARTER_PACK_PLAN=[['C','W','W','D','D'],['C','W','W','D','D'],['C','W','W','D','D'],['C','W','W','G','G']];
+const starterOpened=()=>state.starterGranted?4:Math.min(4,Math.max(0,Number(state.starterPackOpened)||0));
+function starterMarkup(){
+ const opened=starterOpened(),all=opened===4;
+ return '<div class="dx-starter-head"><div><strong>80 OVR STARTER PACKS</strong><div class="sub">Tutorial exclusive · Free · No duplicates · 5 players per pack</div></div><b>'+opened+'/4 OPENED</b></div><div class="dx-starter-meter"><i style="width:'+(opened*25)+'%"></i></div><div class="dx-starter-packs">'+STARTER_PACK_PLAN.map((plan,i)=>{
+ const goalie=i===3,done=i<opened,ready=i===opened;
+ return '<button type="button" class="dx-starter-pack '+(goalie?'goalies ':'')+(done?'opened ':'')+(ready?'ready':'')+'" data-starter-pack="'+i+'" '+(!ready?'disabled':'')+'><span class="dx-starter-foil"><small>TRAINING CAMP</small><b>80</b><em>OVR MAX</em><strong>'+(goalie?'CREASE PACK':'STARTER PACK')+'</strong><small>5 NHL PLAYERS</small></span><span class="dx-starter-label">'+(done?'✓ OPENED':ready?'OPEN PACK '+(i+1):'PACK '+(i+1))+'</span><span class="dx-starter-roles">'+(goalie?'2 guaranteed goalies':'3 forwards · 2 defensemen')+'</span></button>';
+ }).join('')+'</div><div class="dx-starter-foot"><b>'+opened*5+' / 20 starter cards opened</b><span>'+(all?'✓ Complete lineup ready!':'18 skaters and 2 goalies after all four packs')+'</span></div>';
+}
+function drawStarterPack(index){
+ const used=new Set(state.collection.map(playerIdentityV6)),cards=[];
+ const matches=(p,role)=>role==='W'?p.pos==='LW'||p.pos==='RW':p.pos===role;
+ for(const role of STARTER_PACK_PLAN[index]){
+  const pool=STARTER_POOL.filter(p=>matches(p,role)&&!used.has(playerIdentityV6(p))&&(!window.franchiseDynasty||!window.franchiseDynasty.retired(p)));
+  const exact=pool.filter(p=>p.ovr===STARTER_MAX_OVR);
+  const eligible=!cards.some(p=>p.ovr===STARTER_MAX_OVR)&&exact.length?exact:pool;
+  if(!eligible.length)return null;
+  const p={...eligible[Math.floor(Math.random()*eligible.length)],_cid:uid()};
+  used.add(playerIdentityV6(p));cards.push(p);
+ }
+ return cards;
+}
+let tutorialPackActive=false;
+function openStarterPack(index){
+ if(UTT.step!==1||!$('tutorial')?.classList.contains('show')||!state.userTeam||index!==starterOpened()||index>=4||tutorialPackActive||window.packCinema?.active)return;
+ if(!window.packCinema)return toast('Pack theatre is loading. Try again.');
+ const cards=drawStarterPack(index);if(!cards)return toast('No eligible starter cards found. Please restart the run.');
+ state.collection.push(...cards);state.starterPackOpened=index+1;state.starterGranted=index===3;
+ if(state.starterGranted){buildOwnedLineup();UTT.pack=true;}
+ save();tutorialPackActive=true;
+ window.packCinema.start(index===3?'starterGoalie':'starter',cards.map(p=>({p,duplicate:false})),{uniqueCount:5,duplicateCount:0});
+}
+const prevClosePack=closePack;
+closePack=function(){
+ const wasTutorial=tutorialPackActive;
+ prevClosePack();
+ if(wasTutorial&&!window.packCinema?.active){tutorialPackActive=false;renderTeam();if($('tutorial')?.classList.contains('show'))renderUltimateTutorial();}
+};
+SIMPLE_TUT_STEPS[1]={title:'Build Your Starter Club',desc:'Open four free 80 OVR starter packs to assemble your first 20 NHL players. The exclusive final pack guarantees two goalies.',tips:['No players above 80 OVR. No duplicates.','Three skater packs, one crease pack.','No coins spent; upgrade through regular packs after training.']};
 const oldUltimate=renderUltimateTutorial;
 const oldStart=startTutorial;
 const oldTutorial=renderTutorial;
 const oldSimpleDone=simpleTutDone;
-simpleTutDone=function(i){if(i===6)return !!tutSession.basics;if(i===7)return !!tutSession.skater3d;if(i===8)return !!tutSession.goalie3d;if(i===9)return true;return oldSimpleDone(i);};
+simpleTutDone=function(i){if(i===1)return starterOpened()===4;if(i===6)return !!tutSession.basics;if(i===7)return !!tutSession.skater3d;if(i===8)return !!tutSession.goalie3d;if(i===9)return true;return oldSimpleDone(i);};
 renderUltimateTutorial=function(){
  oldUltimate();
  const t=$('tutorial'),card=t?.querySelector('.simpleTutCard');
  if(!card)return;
  if(UTT.step===0){card.innerHTML=wheel(state.userTeam,'tutorial');bindWheels(card);}
+ if(UTT.step===1){card.innerHTML=starterMarkup();card.querySelectorAll('[data-starter-pack]').forEach(b=>b.onclick=()=>openStarterPack(+b.dataset.starterPack));}
  if(UTT.step===2){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.textContent=UTT.drag?'✓ Sample lineup assigned':'Assign sample card (click or tap)';b.disabled=UTT.drag;b.onclick=()=>{UTT.drag=true;renderUltimateTutorial();};card.append(b);}
  if(UTT.step===6)card.innerHTML=basics();
  if(UTT.step===7)card.innerHTML=lesson('skater');
  if(UTT.step===8)card.innerHTML=lesson('goalie');
  if(UTT.step===9)card.innerHTML='<div class="notice tutorialStatusOk">✓ Training camp complete. Choose Franchise or Be A Pro next.</div>';
 };
-startTutorial=function(force=false){tutSession={team:!!state.userTeam,basics:false,skater3d:false,goalie3d:false};tutTeam=state.userTeam;return oldStart(force);};
+startTutorial=function(force=false){tutorialPackActive=false;tutSession={team:!!state.userTeam,basics:false,skater3d:false,goalie3d:false};tutTeam=state.userTeam;return oldStart(force);};
 renderTutorial=function(){if($('tutorial')?.classList.contains('simpleTutorial'))return renderUltimateTutorial();oldTutorial();bindWheels($('tutorial'));};
 // In a 33-club expansion league one team rests; a demo must never create
 // an undefined opponent or require exactly 16 games from a malformed slate.
