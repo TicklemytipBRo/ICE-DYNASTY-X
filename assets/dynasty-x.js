@@ -95,7 +95,7 @@ function settle(msg){
  }finally{generateScore=oldScore;buildGameEvents=oldEvents;}
 }
 const backHome=()=>{closeArena(true);show('season');};
-window.dxQuickStart=()=>{window.open('./rink/?v=clubwheel1&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
+window.dxQuickStart=()=>{if(window.openQuickLineup)window.openQuickLineup();else window.open('./rink/?v=quickcinema1&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shell.hidden)closeSetup();});
 const h=document.querySelector('#home .hero-main .buttons');if(h){const b=document.createElement('button');b.className='btn dx-play';b.innerHTML='PLAY SCHEDULED GAME IN 3D <span>↗</span>';b.onclick=setup;h.prepend(b);const quick=h.querySelector('[onclick="quickPlay()"]');if(quick)quick.textContent='SIMULATE GAME';}
 const season=document.querySelector('#season .buttons');if(season){const b=document.createElement('button');b.className='btn dx-play';b.textContent='PLAY NEXT GAME IN 3D';b.onclick=setup;season.prepend(b);}
@@ -148,7 +148,7 @@ function toolRow(withSave){
  b.style.cssText='cursor:pointer;background:#081828;color:'+color+';border:1px solid currentColor;border-radius:9px;padding:11px 14px;font:800 12px system-ui;letter-spacing:.04em';
  b.onclick=()=>click(b);row.append(b);return b;
  }
- add('QUICK 3D ARENA',()=>window.open('./rink/?v=clubwheel1','_blank','noopener'),'#79f1ca');
+ add('QUICK 3D ARENA',()=>window.dxQuickStart(),'#79f1ca');
  add('BE A PRO 3D',()=>window.openBapCareer?.(),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
  const b=add(label,()=>window.open('./rink/?v=clubwheel1&edit='+id,'_blank','noopener'));

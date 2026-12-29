@@ -9,7 +9,7 @@
  const sounding=new Set();
  const reduced=()=>state.settings?.motion==='reduced'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const releaseGoalVideo=()=>{const v=activeGoalVideo;activeGoalVideo=null;if(!v)return;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}};
- const clear=()=>{sequence++;releaseGoalVideo();timers.forEach(clearTimeout);timers=[];for(const o of sounding){try{o.stop()}catch(e){}}sounding.clear();};
+ const clear=()=>{window.packPhysics?.clear();sequence++;releaseGoalVideo();timers.forEach(clearTimeout);timers=[];for(const o of sounding){try{o.stop()}catch(e){}}sounding.clear();};
  const later=(fn,ms)=>{const ticket=sequence;timers.push(setTimeout(()=>{if(ticket===sequence)fn()},ms));};
  function soundMode(mode){
   if(!state.settings?.uiSounds||reduced())return;
@@ -48,9 +48,9 @@
   colors(pack.accent,pack.secondary);stage.className='cinemaStage cineIntro';stage.dataset.pack=pack.short.toLowerCase().split(' ')[0];
   const foil='<div class="cineFoilFace"><div class="cineFoilTop">BMB HOCKEY</div><div class="cineFoilEmblem"><span></span><b>BMB</b><span></span></div><strong>'+pack.short+'</strong><small>PLAYER COLLECTION</small><div class="cineFoilBottom">'+current.items.length+' PLAYER CARDS</div></div>';
   stage.innerHTML=arena()+'<div class="cineIntroCopy"><small>THE ICE IS YOURS</small><h3>'+pack.name+'</h3></div><div class="cineFoilWrap"><div class="cineFoilHalf cineFoilLeft">'+foil+'</div><div class="cineFoilHalf cineFoilRight">'+foil+'</div><i class="cineTearLine"></i></div><div class="cineOpeningLabel">UNSEALING PACK</div>';
-  $('cineCounter').textContent='Opening pack';paintProgress(0);soundMode('start');
-  later(()=>{stage.classList.add('cineTearing');soundMode('tear')},950);
-  later(()=>revealOne(0),1720);
+  $('cineCounter').textContent='Opening pack';paintProgress(0);soundMode('start');window.packPhysics?.mount(stage,{phase:'intro',accent:pack.accent,secondary:pack.secondary});
+  later(()=>{stage.classList.add('cineTearing');soundMode('tear')},1380);
+  later(()=>revealOne(0),2600);
  }
  // Video-enabled collector editions share the synchronized slide and ripple walkout.
  function goalHighlight(index,item,e){
@@ -92,6 +92,7 @@
  }
  function revealOne(index,skipGoalVideo=false){
   if(!current)return;
+  window.packPhysics?.clear();
   if(index>=current.items.length){finish();return}
   const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100,special=!!p.special||p.ovr>=94;
   const theme=e&&THEMES[e.theme]||[TEAMCOLORS[p.team]||current.pack.accent,current.pack.secondary];
@@ -109,8 +110,9 @@
   stage.innerHTML=arena(perfect)+(perfect?'<div class="cinePerfectBack" aria-hidden="true">'+p.ovr+'</div><div class="cinePerfectBanner"><i></i> '+(p.ovr>100?'BEYOND THE CENTURY':'THE CENTURY CLUB')+' <i></i></div>':'<div class="cineTierBanner">'+grade+'</div>')+
    '<div class="cinePresentation"><div class="cinePlayerInfo"><div class="cineTeamLine">'+logo+'<span>'+esc(club)+' · '+esc(p.pos)+'</span></div><div class="cineRating"><b>'+p.ovr+'</b><span>OVR</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(title)+'</p>'+duplicate+'</div><div class="cineCardFrame">'+cardVisual+'<div class="cineCardFloor"></div></div></div>'+
    (perfect?'<div class="cinePerfectFooter"><span>'+p.ovr+' OVERALL</span><i></i><span>COLLECTOR EDITION</span></div>':'');
+  window.packPhysics?.mount(stage,{phase:'card',perfect,accent:perfect?theme[0]:current.pack.accent,secondary:perfect?theme[1]:current.pack.secondary});
   if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
-  const duration=p.ovr>100?5750:perfect?4350:special?1900:1350;
+  const duration=p.ovr>100?7100:perfect?6200:special?2850:2150;
   later(()=>{paintProgress(index+1);revealOne(index+1)},duration);
  }
  function finish(){
