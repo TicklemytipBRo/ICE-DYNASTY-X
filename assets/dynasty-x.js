@@ -22,33 +22,40 @@ function setup(){
  if(!state.userTeam){startTutorial(true);return;}
  const fixture=nextFixture(),own=state.userTeam;if(!fixture){toast('No scheduled game is available.');return;}
  const opp=fixture.find(n=>n!==own);
- if(TEAMS[own]==='EXP'||TEAMS[opp]==='EXP'){toast('Expansion fixtures currently use the simulator.');return;}
+ if(TEAMS[opp]==='EXP'&&TEAMS[own]!=='EXP'){toast('This legacy expansion opponent is available in simulation.');return;}
  renderSchedule();
  shell.innerHTML='<div class="dx-dialog"><button class="dx-close" id="dxCancel" aria-label="Close">×</button><div class="dx-label">ON THE ICE</div><h2>Make every shift count.</h2><p>Your actual collected cards take the ice. Finish a three-period match to record its score, earn coins and advance the league.</p><div class="dx-config"><label>YOUR FRANCHISE<b style="display:block;padding:12px 0;color:#fff">'+esc(own)+'</b></label><label>SCHEDULED OPPONENT<b style="display:block;padding:12px 0;color:#fff">'+esc(opp)+' · '+(fixture[0]===own?'HOME':'AWAY')+'</b></label><label>ROLE<select id="dxRole"><option value="skater">Skater</option><option value="goalie">Goaltender</option></select></label><label>DIFFICULTY<select id="dxDifficulty"><option value="rookie">Rookie</option><option value="pro" selected>Pro</option><option value="allstar">All-Star</option></select></label><label>PERIOD LENGTH<select id="dxPeriod"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label><label>GRAPHICS<select id="dxQuality"><option value="performance">Performance · 1080p</option><option value="high" selected>High · reflections</option><option value="ultra">Ultra · 4K target</option></select></label></div><div class="dx-lineup" id="dxLineup"></div><div class="dx-controls"><span><b>W A S D</b> Skate / position</span><span><b>MOUSE</b> Position &amp; swing the blade</span><span><b>WHEEL</b> Blade pitch</span><span><b>RIGHT DRAG</b> Turn view</span><span><b>G / H</b> Goalie glove / blocker</span><span><b>C</b> Camera</span><span><b>ESC</b> Pause</span></div><button class="dx-launch" id="dxLaunch">PLAY FRANCHISE MATCH <span>→</span></button><button class="dx-secondary" id="dxSim">Simulate instead</button></div>';
  shell.hidden=false;$('dxCancel').onclick=closeSetup;$('dxSim').onclick=()=>{closeSetup();oneGame(true);};
  const summarize=()=>{const eligible=(state.roster||[]).filter(p=>!window.franchiseDynasty||window.franchiseDynasty.available(p,state.userTeam));const avg=eligible.length?Math.round(eligible.reduce((a,p)=>a+p.ovr,0)/eligible.length):'—';$('dxLineup').innerHTML='<b>'+eligible.length+' dressed cards</b><span>'+avg+' AVG OVR · Vacant slots use reserve players ≤ 80 OVR</span>';};summarize();
  $('dxLaunch').onclick=launch;
 }
+function clubFor(team){if(TEAMS[team]!=='EXP')return null;const x=state.dynasty?.expansion;if(!x)return null;return {...(window.dxClubs?.activeClub()||x.club||{city:x.name,name:'',short:'EXP',color:x.color,dark:'#141a2e',accent:'#e0f1ff'}),enabled:true};}
+function rinkCode(team,opponent){if(TEAMS[team]!=='EXP')return TEAMS[team];const codes=Object.values(TEAMS).filter(c=>c!=='EXP'),preferred=clubFor(team)?.baseTeam;const code=codes[preferred]||codes[0];return code!==TEAMS[opponent]?code:codes.find(c=>c!==TEAMS[opponent]);}
 function launch(){
  const fixture=nextFixture(),home=state.userTeam;if(!fixture||!home||state.phase!=='regular')return;
- const away=fixture.find(n=>n!==home);if(!away||TEAMS[home]==='EXP'||TEAMS[away]==='EXP')return;
+ const away=fixture.find(n=>n!==home);if(!away||TEAMS[away]==='EXP')return;
  if(!state.roster?.length)buildOwnedLineup();
  const teams=[home,away],rosters=teams.map(t=>gamecastRoster(t));
  const token=crypto.randomUUID?.()||String(Date.now())+Math.random();
- const config={token,teams,fixture:[...fixture],gameIndex:state.seasonGames,homeCode:TEAMS[home],awayCode:TEAMS[away],rosters,role:$('dxRole').value,difficulty:$('dxDifficulty').value,periodLength:+$('dxPeriod').value,quality:$('dxQuality').value,chemistry:getChem(),day:state.seasonDay,year:state.year};
+ const config={token,teams,fixture:[...fixture],gameIndex:state.seasonGames,homeCode:rinkCode(home,away),awayCode:TEAMS[away],club:clubFor(home),rosters,role:$('dxRole').value,difficulty:$('dxDifficulty').value,periodLength:+$('dxPeriod').value,quality:$('dxQuality').value,chemistry:getChem(),day:state.seasonDay,year:state.year};
  openArena(config);
 }
 function openArena(config,onResult=null){
  if(active)return false;
  const fixture=config.fixture;
- active={config,onResult,settled:false};closeSetup();arena.hidden=false;document.body.classList.add('dx-in-arena');
- $('dxExit').textContent=config.career?'Return to Be a Pro':'Return to franchise';
- $('dxFixture').textContent=TEAMS[fixture[1]]+' @ '+TEAMS[fixture[0]]+' · '+(config.training?'Training · ':config.development?'Affiliate · ':config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=legends1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
+ active={config,onResult,settled:false};closeSetup();arena.hidden=false;arena.classList.toggle('dx-tutorial-arena',!!config.tutorial);document.body.classList.add('dx-in-arena');
+ $('dxExit').textContent=config.tutorial?'Return to tutorial':config.career?'Return to Be a Pro':'Return to franchise';
+ $('dxFixture').textContent=fixture[1]+' @ '+fixture[0]+' · '+(config.tutorial?'Guided practice · ':config.training?'Training · ':config.development?'Affiliate · ':config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=clubwheel1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
 }
+window.dxOpenTutorial=(role,onDone)=>{
+ if(active||!state.userTeam)return false;
+ const own=state.userTeam,opp=nextFixture()?.find(n=>n!==own&&TEAMS[n]!=='EXP')||Object.keys(TEAMS).find(n=>n!==own&&TEAMS[n]!=='EXP');
+ if(!opp)return false;return openArena({token:crypto.randomUUID?.()||String(Date.now())+Math.random(),tutorial:true,training:true,role:role==='goalie'?'goalie':'skater',difficulty:'rookie',quality:'high',periodLength:120,gameIndex:state.seasonGames,fixture:[own,opp],teams:[own,opp],homeCode:rinkCode(own,opp),awayCode:TEAMS[opp],club:clubFor(own),rosters:[gamecastRoster(own),gamecastRoster(opp)]},onDone);
+};
 window.dxOpenCareer=(config,onResult)=>openArena({...config,token:crypto.randomUUID?.()||String(Date.now())+Math.random(),career:true},onResult);
 function closeArena(force=false){
- if(!active)return;if(!active.settled&&!force&&!confirm('Leave this unfinished match? No result or progress will be recorded.'))return;
+ if(!active)return;if(!active.config.tutorial&&!active.settled&&!force&&!confirm('Leave this unfinished match? No result or progress will be recorded.'))return;
  $('dxFrameHost').replaceChildren();arena.hidden=true;document.body.classList.remove('dx-in-arena');active=null;
 }
 $('dxExit').onclick=()=>{const settled=active?.settled,career=active?.config.career;closeArena();if(settled)show(career?'beapro':'season');};
@@ -57,8 +64,9 @@ window.addEventListener('message',e=>{
  const msg=e.data;if(!msg||typeof msg!=='object')return;
  if(msg.type==='DX_READY'){active.frame.contentWindow.postMessage({type:'DX_INIT',config:active.config},location.origin);return;}
  if(msg.token!==active.config.token)return;
+ if(msg.type==='DX_TUTORIAL_DONE'&&active.config.tutorial){const done=active.onResult;closeArena(true);done?.();return;}
  if(msg.type==='DX_EXIT'){const settled=active.settled,career=active.config.career;closeArena(settled);if(settled)show(career?'beapro':'season');return;}
- if(msg.type==='DX_RESULT')settle(msg);
+ if(msg.type==='DX_RESULT'&&!active.config.tutorial)settle(msg);
 });
 function settle(msg){
  if(active.settled)return;const c=active.config;
@@ -86,7 +94,7 @@ function settle(msg){
  }finally{generateScore=oldScore;buildGameEvents=oldEvents;}
 }
 const backHome=()=>{closeArena(true);show('season');};
-window.dxQuickStart=()=>{window.open('./rink/?v=schedule1&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxClose=closeArena;
+window.dxQuickStart=()=>{window.open('./rink/?v=clubwheel1&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxClose=closeArena;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shell.hidden)closeSetup();});
 const h=document.querySelector('#home .hero-main .buttons');if(h){const b=document.createElement('button');b.className='btn dx-play';b.innerHTML='PLAY SCHEDULED GAME IN 3D <span>↗</span>';b.onclick=setup;h.prepend(b);const quick=h.querySelector('[onclick="quickPlay()"]');if(quick)quick.textContent='SIMULATE GAME';}
 const season=document.querySelector('#season .buttons');if(season){const b=document.createElement('button');b.className='btn dx-play';b.textContent='PLAY NEXT GAME IN 3D';b.onclick=setup;season.prepend(b);}
@@ -139,13 +147,13 @@ function toolRow(withSave){
  b.style.cssText='cursor:pointer;background:#081828;color:'+color+';border:1px solid currentColor;border-radius:9px;padding:11px 14px;font:800 12px system-ui;letter-spacing:.04em';
  b.onclick=()=>click(b);row.append(b);return b;
  }
- add('QUICK 3D ARENA',()=>window.open('./rink/?v=schedule1','_blank','noopener'),'#79f1ca');
+ add('QUICK 3D ARENA',()=>window.open('./rink/?v=clubwheel1','_blank','noopener'),'#79f1ca');
  add('BE A PRO 3D',()=>window.openBapCareer?.(),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
- const b=add(label,()=>window.open('./rink/?v=schedule1&edit='+id,'_blank','noopener'));
+ const b=add(label,()=>window.open('./rink/?v=clubwheel1&edit='+id,'_blank','noopener'));
  b.title='Opens Quick Match in a new tab. Save your design there.';
  }
- add('PHYSICS PRACTICE',()=>window.open('./rink/?v=schedule1&practice=1','_blank','noopener'),'#ffd681');
+ add('PHYSICS PRACTICE',()=>window.open('./rink/?v=clubwheel1&practice=1','_blank','noopener'),'#ffd681');
  if(withSave)add('SAVE GAME',saveRun,'#cefa54');
  return row;
 }
@@ -162,5 +170,6 @@ if(nav){
  const saveBtn=document.createElement('button');saveBtn.className='tab dx-tab';saveBtn.textContent='SAVE GAME';saveBtn.onclick=()=>saveRun(saveBtn);nav.prepend(saveBtn);
 }
 })();
+
 
 

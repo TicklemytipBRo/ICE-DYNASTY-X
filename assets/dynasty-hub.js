@@ -42,7 +42,7 @@ const HISTORIC=[
 let page='overview', query='',posFilter='', marketSort='ovr', tradeTarget='', tradeOutgoing='';
 function fresh(){return {clock:0,coach:{type:'balanced',name:'Head Coach'},market:{listings:[],sales:[],bids:[],round:0,report:[]},moves:{},trades:[],injuries:[],retired:{},hall:[],career:{},season:{},playoff:{},records:[],banners:[],rewards:[],claimed:{},fantasy:{budget:0,defense:0,shutout:0,rival:0,goals:0},seasonUpgrades:[],expansion:null,historicWins:{},lastMvp:null,tradeOffers:[],lastTradeRefresh:-1,yearArchived:0,seasonClub:null};}
 function d(){return state.dynasty||(state.dynasty=fresh());}
-function init(){d();query='';posFilter='';tradeTarget='';tradeOutgoing='';page='overview';}
+function init(){d();if(d().expansion)registerExpansion(d().expansion);query='';posFilter='';tradeTarget='';tradeOutgoing='';page='overview';}
 function beforeReset(){for(const team of Object.keys(TEAMS))if(!originalTeams.includes(team))delete TEAMS[team];delete TEAMCOLORS.EXP;delete TEAMTHEMES.EXP;delete FULL_TEAM_NAMES.EXP;page='overview';}
 const currentCoach=()=>COACHES[d().coach.type]||COACHES.balanced;
 function retired(p){return !!d().retired[key(p)];}
@@ -218,13 +218,24 @@ function offseason(){
 }
 function claimSet(id){const set=SETS.find(s=>s.id===id);if(!set||d().claimed[id]||!set.names.every(ownedName))return;d().claimed[id]=true;state.coins+=set.coins;const p=basePlayer(set.reward);earned(p,set.edition,'set:'+id,Math.max(p.ovr+2,90),'Completed '+set.title+' card collection.');refresh();toast('Set completed: reward card is in the vault.');}
 function claimFantasy(id){const f=FANTASY.find(x=>x.id===id);if(!f||d().claimed['fantasy:'+id]||d().fantasy[id]<f.goal)return;d().claimed['fantasy:'+id]=true;state.coins+=f.coins;refresh();toast('Fantasy challenge complete: +'+f.coins+' coins.');}
+function registerExpansion(x){
+ if(!x?.name)return;const c=x.club||{},color=/^#[0-9a-f]{6}$/i.test(c.color||x.color)?(c.color||x.color):'#54b4f0';
+ TEAMS[x.name]='EXP';TEAMCOLORS.EXP=color;TEAMTHEMES.EXP=[color,c.dark||'#141a2e',c.accent||'#e0f1ff'];FULL_TEAM_NAMES.EXP=x.name;state.teams[x.name]??=freshTeams()[x.name];
+}
+function franchiseUnlocked(){return state.phase==='regular'&&state.seasonGames===0&&state.year===1&&!(state.dynasty?.expansion?.picks>0);}
+function clearExpansion(){const x=d().expansion;if(!x)return true;if(!franchiseUnlocked())return false;delete TEAMS[x.name];delete state.teams[x.name];delete TEAMCOLORS.EXP;delete TEAMTHEMES.EXP;delete FULL_TEAM_NAMES.EXP;d().expansion=null;delete state.dxCalendar;return true;}
+function activateExpansionClub(club){
+ if(!franchiseUnlocked())return toast('Choose a custom franchise before the first season game.'),false;
+ const name=String((club?.city||'')+' '+(club?.name||'')).trim();
+ if(!/^[\p{L}\p{N}][\p{L}\p{N} .-]{2,48}$/u.test(name)||originalTeams.some(x=>x.toLowerCase()===name.toLowerCase())||HISTORIC.some(x=>x.name===name))return toast('Enter a unique club name (3–49 letters or numbers).'),false;
+ if(!clearExpansion())return false;
+ const x={name,color:club.color,club:structuredClone(club),year:state.year,picks:0,offers:[]};d().expansion=x;registerExpansion(x);
+ state.userTeam=name;state.clubPulse=freshClubPulse();state.clubPulse.rival=chooseRivalV6(name);x.offers=shuffle(STARTER_POOL.filter(p=>!hasCard(p)&&!retired(p))).slice(0,12);
+ delete state.dxCalendar;applyTeamTheme();addNews('league',name+' joins the league','Your custom expansion franchise joins the season. Other clubs rotate through byes.','EXPANSION');save();renderTeam();renderClubPulse();return true;
+}
 function expand(){
- if(d().expansion||state.phase!=='regular'||state.seasonGames!==0)return toast('Expansion is available once, before a regular season begins.');
- const name=String($('dyExpansionName')?.value||'').trim();if(!/^[\p{L}\p{N}][\p{L}\p{N} .-]{2,29}$/u.test(name)||Object.keys(TEAMS).some(x=>x.toLowerCase()===name.toLowerCase())||HISTORIC.some(x=>x.name===name))return toast('Enter a unique franchise name (3–30 letters or numbers).');
- const color=$('dyExpansionColor')?.value||'#54b4f0';if(!/^#[0-9a-f]{6}$/i.test(color))return;
- TEAMS[name]='EXP';TEAMCOLORS.EXP=color;TEAMTHEMES.EXP=[color,'#141a2e','#e0f1ff'];FULL_TEAM_NAMES.EXP=name;state.teams[name]=freshTeams()[name];d().expansion={name,color,year:state.year,picks:0,offers:[]};
- state.userTeam=name;state.clubPulse=freshClubPulse();state.clubPulse.rival=chooseRivalV6(name);d().expansion.offers=shuffle(STARTER_POOL.filter(p=>!hasCard(p)&&!retired(p))).slice(0,12);
- applyTeamTheme();addNews('league',name+' joins the NHL','A 33rd franchise enters the simulated league. Other clubs rotate through byes.','EXPANSION');refresh();renderTeam();toast(name+' joins the league!');
+ const name=String($('dyExpansionName')?.value||'').trim(),i=name.lastIndexOf(' '),club={city:i>0?name.slice(0,i):name,name:i>0?name.slice(i+1):'',color:$('dyExpansionColor')?.value||'#54b4f0',dark:'#141a2e',accent:'#e0f1ff',short:'EXP',enabled:true,baseTeam:0,crest:'shield'};
+ if(activateExpansionClub(club)){window.dxClubs?.saveProfile(club);refresh();toast(name+' joins the league!');}
 }
 function expansionPick(id){const x=d().expansion;if(!x||x.picks>=4||state.seasonGames>0||state.userTeam!==x.name)return;const p=x.offers.find(p=>p.id===id);if(!p||hasCard(p)||p.ovr>80)return;x.picks++;addCard(p);x.offers=x.offers.filter(y=>y.id!==id);refresh();toast(p.name+' selected in expansion draft.');}
 function historicGame(i){
@@ -336,8 +347,9 @@ function render(){
  const content=(views[page]||overview)();
  el.innerHTML='<div class="dyHeader"><div><div class="small">FRANCHISE MANAGEMENT</div><h1>Dynasty Hub</h1></div><div class="dyWallet"><small>CLUB COINS</small><b>● '+nfmt(state.coins)+'</b></div></div><nav class="dyNav" aria-label="Dynasty Hub sections">'+tabsHub.map(([id,label])=>'<button class="'+(page===id?'active':'')+'" onclick="franchiseDynasty.go(\''+id+'\')">'+label+'</button>').join('')+'</nav><div class="dyContent">'+content+'</div>';
 }
-window.franchiseDynasty={init,beforeReset,available,retired,clubRoster:rosterOf,abbr,tick,regularDay,recordPlayoff,championship,offseason,go,render,filterMarket,buy,bid,sell,cancelSale,refreshMarket,setCoach,nameCoach,selectTrade,executeTrade,claimSet,claimFantasy,claimReward,retireManual,expand,expansionPick,historicGame,scout,scoutLabel,liveBid,negotiate,evolution,moment};
+window.franchiseDynasty={init,beforeReset,activateExpansionClub,clearExpansion,franchiseUnlocked,available,retired,clubRoster:rosterOf,abbr,tick,regularDay,recordPlayoff,championship,offseason,go,render,filterMarket,buy,bid,sell,cancelSale,refreshMarket,setCoach,nameCoach,selectTrade,executeTrade,claimSet,claimFantasy,claimReward,retireManual,expand,expansionPick,historicGame,scout,scoutLabel,liveBid,negotiate,evolution,moment};
 init();arcadeNavIcons.dynasty='✦';if(!tabs.some(t=>t[0]==='dynasty'))tabs.splice(5,0,['dynasty','Dynasty Hub']);rebuildTabs();
 const priorShow=show;show=function(id){priorShow(id);if(id==='dynasty')render();};
 })();
+
 
