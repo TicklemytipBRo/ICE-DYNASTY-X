@@ -23,6 +23,12 @@
     g.gain.setValueAtTime(.0001,t+start);g.gain.exponentialRampToValueAtTime(vol,t+start+.035);
     g.gain.exponentialRampToValueAtTime(.0001,t+start+dur);o.connect(g);g.connect(audio.destination);sounding.add(o);o.onended=()=>sounding.delete(o);o.start(t+start);o.stop(t+start+dur+.015);
    };
+   if(mode==='novelty'){
+    // Original non-musical suspense impact: filtered noise, no sampled soundtrack.
+    const dur=2.05,buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*dur),audio.sampleRate),data=buffer.getChannelData(0);let low=0;
+    for(let i=0;i<data.length;i++){const s=i/audio.sampleRate;low=.965*low+.035*(Math.random()*2-1);const impact=Math.exp(-s*8),swell=Math.sin(Math.PI*Math.min(1,s/dur))**2;data[i]=low*(impact*.8+swell*.6);}
+    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(150,t);filter.frequency.exponentialRampToValueAtTime(950,t+.95);filter.frequency.exponentialRampToValueAtTime(80,t+dur);g.gain.value=.24;src.connect(filter);filter.connect(g);g.connect(audio.destination);sounding.add(src);src.onended=()=>sounding.delete(src);src.start(t);src.stop(t+dur);
+   }
    if(mode==='start'){tone(56,96,0,.75,.065);tone(118,300,.25,.65,.014,'triangle')}
    if(mode==='tear'){tone(140,39,0,.31,.08);tone(560,190,.02,.22,.016,'triangle')}
    if(mode==='card'){tone(294,392,0,.23,.025,'triangle');tone(588,588,.06,.22,.013)}
@@ -94,25 +100,25 @@
   if(!current)return;
   window.packPhysics?.clear();
   if(index>=current.items.length){finish();return}
-  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100,special=!!p.special||p.ovr>=94;
+  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100,novelty=!!e?.onceOnly,special=!!p.special||p.ovr>=94;
   const theme=e&&THEMES[e.theme]||[TEAMCOLORS[p.team]||current.pack.accent,current.pack.secondary];
   const stage=$('packStage');
   colors(perfect?(theme[0]||'#ffda82'):special?current.pack.accent:'#8bd9ff',perfect?theme[1]:current.pack.secondary);
-  stage.className='cinemaStage '+(perfect?'cinePerfect':special?'cineSpecial':'cineRegular');
+  stage.className='cinemaStage '+(novelty?'cineNovelty':perfect?'cinePerfect':special?'cineSpecial':'cineRegular');
   $('cineCounter').textContent='Card '+(index+1)+' of '+current.items.length;
   paintProgress(index,index);
   if(!skipGoalVideo&&perfect&&e?.goalVideo){goalHighlight(index,item,e);return;}
-  const grade=perfect?p.ovr+' OVR COLLECTOR':e?'COLLECTOR EDITION':p.ovr>=94?'ELITE PLAYER':p.ovr>=88?'RARE PLAYER':'PLAYER CARD';
-  const club=FULL_TEAM_NAMES[p.team]||p.team||'No team', title=e?.title||rarity(p);
+  const grade=novelty?'ONE-TIME NOVELTY':perfect?p.ovr+' OVR COLLECTOR':e?'COLLECTOR EDITION':p.ovr>=94?'ELITE PLAYER':p.ovr>=88?'RARE PLAYER':'PLAYER CARD';
+  const club=novelty?(p.name==='Palm Beach Pete'?'Palm Beach Hockey Club':'Novelty collectible'):FULL_TEAM_NAMES[p.team]||p.team||'No team', title=e?.title||rarity(p);
   const logo=p.team&&TEAMCOLORS[p.team]?'<img class="cineClubLogo" src="https://assets.nhle.com/logos/nhl/svg/'+esc(p.team)+'_light.svg" alt="" onerror="this.hidden=true">':'';
   const cardVisual=e?'<div class="cineArt">'+specialEditionArt(e)+'</div>':'<div class="cineNormalCard">'+card(p)+'</div>';
   const duplicate=item.duplicate?'<span class="cineDuplicate">DUPLICATE · +1 COIN</span>':'<span class="cineNew">ADDED TO COLLECTION</span>';
   stage.innerHTML=arena(perfect)+(perfect?'<div class="cinePerfectBack" aria-hidden="true">'+p.ovr+'</div><div class="cinePerfectBanner"><i></i> '+(p.ovr>100?'BEYOND THE CENTURY':'THE CENTURY CLUB')+' <i></i></div>':'<div class="cineTierBanner">'+grade+'</div>')+
    '<div class="cinePresentation"><div class="cinePlayerInfo"><div class="cineTeamLine">'+logo+'<span>'+esc(club)+' · '+esc(p.pos)+'</span></div><div class="cineRating"><b>'+p.ovr+'</b><span>OVR</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(title)+'</p>'+duplicate+'</div><div class="cineCardFrame">'+cardVisual+'<div class="cineCardFloor"></div></div></div>'+
    (perfect?'<div class="cinePerfectFooter"><span>'+p.ovr+' OVERALL</span><i></i><span>COLLECTOR EDITION</span></div>':'');
-  window.packPhysics?.mount(stage,{phase:'card',perfect,accent:perfect?theme[0]:current.pack.accent,secondary:perfect?theme[1]:current.pack.secondary});
-  if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
-  const duration=p.ovr>100?7100:perfect?6200:special?2850:2150;
+  if(!novelty)window.packPhysics?.mount(stage,{phase:'card',perfect,accent:perfect?theme[0]:current.pack.accent,secondary:perfect?theme[1]:current.pack.secondary});
+  if(novelty)soundMode('novelty');else if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
+  const duration=novelty?3650:p.ovr>100?7100:perfect?6200:special?2850:2150;
   later(()=>{paintProgress(index+1);revealOne(index+1)},duration);
  }
  function finish(){
