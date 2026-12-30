@@ -1,4 +1,4 @@
-import {resetTactics,updateTactics,tacticalAI,beginDraw,drawBlade} from './tactics.mjs?v=legends1';
+import {resetTactics,updateTactics,tacticalAI,beginDraw,drawBlade} from './tactics.mjs?v=hell1';
 import {ICE,bladeTarget,setBlade,skating,bodyContacts,stepPuck,stickContacts} from './physics.mjs?v=legends1';
 import {cardFactor} from './dynasty-engine.mjs?v=crease3';
 import { TEAMS } from './teams.mjs?v=booth-8';
@@ -158,7 +158,7 @@ export class HockeyGame {
     }
   }
   ai(p,dt){
-    const dir=p.team===0?1:-1,k=this.puck,skill=p.team===0?1:({rookie:.78,pro:1,allstar:1.18}[this.settings.difficulty]||1);
+    const dir=p.team===0?1:-1,k=this.puck,skill=p.team===0?1:({rookie:.78,pro:1,allstar:1.18,hell:1.34}[this.settings.difficulty]||1);
     if(p.goalie){this.goalie(p,dt,skill);return;}
     if(tacticalAI(this,p,dt))return;
     const mates=this.players.filter(q=>q.active!==false&&q.team===p.team&&!q.goalie).sort((a,b)=>distance(a,k)-distance(b,k));
@@ -198,7 +198,7 @@ export class HockeyGame {
       const arrival=(p.x-this.puck.x)/this.puck.vx;
       if(arrival>0&&arrival<.8)target=clamp(this.puck.z+this.puck.vz*arrival,-4,4);
     }
-    const maxMove=({rookie:7,pro:10,allstar:13}[this.settings.difficulty]??10)*(p.team===0?1:skill)*dt;
+    const maxMove=({rookie:7,pro:10,allstar:13,hell:13}[this.settings.difficulty]??10)*(p.team===0?1:skill)*dt;
     const next=p.z+clamp(target-p.z,-maxMove,maxMove);p.vz=(next-p.z)/dt;p.z=next;p.x=-49.2*dir;p.fx=dir;p.fz=clamp(this.puck.z*.03,-.5,.5);
   }
   goalieAction(action){
@@ -291,5 +291,6 @@ export class HockeyGame {
   updatePuck(dt){stepPuck(this,dt);}
   snapshot(){return {mode:this.mode,period:this.period,secondsRemaining:Math.ceil(this.clock),score:[...this.score],teams:[TEAMS[this.settings.home].fullName,TEAMS[this.settings.away].fullName],playerMode:this.settings.playerMode,playerName:this.players[this.selected]?.name,selectedPlayer:this.selected,puckOwner:this.puck.owner,stats:structuredClone(this.stats)};}
 }
+
 
 

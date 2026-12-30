@@ -4,11 +4,11 @@ import {openArena} from './studio.mjs?v=shift360';
 import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,followPuckPose} from './stick-control.mjs?v=puckfollow2';
 import {MouseAcademy} from './mouse-academy.mjs?v=variety2';
 import {CompatibilityRenderer} from './fallback-render.mjs?v=legends1';
-import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=legends1';
+import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=hell1';
 import {installRinkUpdate} from './rink-update.mjs?v=shift360';
 import {installClubhouse} from './clubhouse-ui.mjs?v=shift360';
-import { TEAMS, clamp } from './engine.mjs?v=legends1';
-import { EliteGame } from './elite-engine.mjs?v=legends1';
+import { TEAMS, clamp } from './engine.mjs?v=hell1';
+import { EliteGame } from './elite-engine.mjs?v=hell1';
 import {withManagerRules} from './manager-rules.mjs?v=manager1';
 const HockeyGame=withManagerRules(EliteGame);
 import {installElite} from './elite-ui.mjs?v=legends1';
@@ -414,12 +414,13 @@ if(document.modelContext?.registerTool){
   const lifetime=new AbortController();
   const register=tool=>{try{Promise.resolve(document.modelContext.registerTool(tool,{signal:lifetime.signal})).catch(()=>{});}catch{}};
   register({name:'read_hockey_match',title:'Read hockey match',description:'Read the current score, period, clock, teams, match phase, and match statistics.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:false},execute(input){if(input&&Object.keys(input).length)throw new Error('No inputs expected');return game.snapshot();}});
-  register({name:'start_hockey_match',title:'Start hockey match',description:'Start a new match from the team selection screen with a team, opponent, and difficulty. Does not replace an active match.',inputSchema:{type:'object',properties:{home:{type:'string',enum:TEAMS.map(t=>t.fullName)},away:{type:'string',enum:TEAMS.map(t=>t.fullName)},difficulty:{type:'string',enum:['rookie','pro','allstar']}},required:['home','away','difficulty'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute(input){if(dynastyEmbedded)throw new Error('This is a locked franchise game');if(!input||Object.keys(input).some(k=>!['home','away','difficulty'].includes(k)))throw new Error('Invalid match settings');const h=TEAMS.findIndex(t=>t.fullName===input.home),a=TEAMS.findIndex(t=>t.fullName===input.away);if(h<0||a<0||h===a||!['rookie','pro','allstar'].includes(input.difficulty))throw new Error('Choose two different listed teams and a valid difficulty');if(game.mode!=='menu')throw new Error('Return to team selection before starting another match');if(!view)throw new Error('3D graphics unavailable');$('home-team').value=h;$('away-team').value=a;$('difficulty').value=input.difficulty;updateTeams();start();return game.snapshot();}});
+  register({name:'start_hockey_match',title:'Start hockey match',description:'Start a new match from the team selection screen with a team, opponent, and difficulty. Does not replace an active match.',inputSchema:{type:'object',properties:{home:{type:'string',enum:TEAMS.map(t=>t.fullName)},away:{type:'string',enum:TEAMS.map(t=>t.fullName)},difficulty:{type:'string',enum:['rookie','pro','allstar','hell']}},required:['home','away','difficulty'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute(input){if(dynastyEmbedded)throw new Error('This is a locked franchise game');if(!input||Object.keys(input).some(k=>!['home','away','difficulty'].includes(k)))throw new Error('Invalid match settings');const h=TEAMS.findIndex(t=>t.fullName===input.home),a=TEAMS.findIndex(t=>t.fullName===input.away);if(h<0||a<0||h===a||!['rookie','pro','allstar','hell'].includes(input.difficulty))throw new Error('Choose two different listed teams and a valid difficulty');if(game.mode!=='menu')throw new Error('Return to team selection before starting another match');if(!view)throw new Error('3D graphics unavailable');$('home-team').value=h;$('away-team').value=a;$('difficulty').value=input.difficulty;updateTeams();start();return game.snapshot();}});
   window.addEventListener('pagehide',()=>lifetime.abort(),{once:true});
 }
 
 setInterval(()=>{if(!document.hidden)void rosterStore.sync();},15*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Date.parse(rosterStore.lastAttempt??0)>15*60*1000)void rosterStore.sync();});
+
 
 
 

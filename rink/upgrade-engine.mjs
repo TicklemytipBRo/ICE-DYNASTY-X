@@ -1,5 +1,5 @@
 import {ICE,bladeTarget} from './physics.mjs?v=legends1';
-import {HockeyGame,clamp} from './engine.mjs?v=legends1';
+import {HockeyGame,clamp} from './engine.mjs?v=hell1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {
@@ -114,5 +114,6 @@ export class HockeyGamePlus extends HockeyGame {
   if(this.mode==='play'){this.recordTime=(this.recordTime??0)+dt;if(this.recordTime>=1/60){this.recordTime=0;this.replayFrames.push(this.capture());if(this.replayFrames.length>180)this.replayFrames.shift();}}
  }
 }
+
 
 
