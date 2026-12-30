@@ -11,11 +11,32 @@
  const releaseGoalVideo=()=>{const v=activeGoalVideo;activeGoalVideo=null;if(!v)return;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}};
  const clear=()=>{window.packPhysics?.clear();sequence++;releaseGoalVideo();timers.forEach(clearTimeout);timers=[];for(const o of sounding){try{o.stop()}catch(e){}}sounding.clear();};
  const later=(fn,ms)=>{const ticket=sequence;timers.push(setTimeout(()=>{if(ticket===sequence)fn()},ms));};
+ function unlockPackAudio(){
+  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;audio=audio||new Ctx();if(audio.state==='suspended')audio.resume().catch(()=>{});return audio;}catch(e){return null}
+ }
+ let noveltySource=null;
+ function playNoveltySound(force=false){
+  if(!force&&state.settings?.uiSounds===false)return false;
+  const ac=unlockPackAudio();if(!ac)return false;
+  if(noveltySource){try{noveltySource.stop()}catch(e){}}
+  try{
+   // Original non-musical sound: a clear impact, rising air texture, and final impact.
+   const dur=5.4,t=ac.currentTime,buf=ac.createBuffer(1,Math.floor(ac.sampleRate*dur),ac.sampleRate),d=buf.getChannelData(0);
+   let low=0,slow=0;
+   for(let i=0;i<d.length;i++){const s=i/ac.sampleRate,w=(Math.random()*2-1);low=.93*low+.07*w;slow=.994*slow+.006*w;
+    const hit=Math.exp(-s*6),whoosh=Math.pow(Math.sin(Math.PI*Math.min(1,s/4.55)),1.7),arrival=s>=4.55?Math.exp(-(s-4.55)*5):0;
+    d[i]=Math.max(-.95,Math.min(.95,low*(hit*1.9+whoosh*1.45+arrival*1.8)+slow*(hit*5.5+arrival*5)+w*(hit*.20+whoosh*.10+arrival*.15)));}
+   const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),comp=ac.createDynamicsCompressor(),g=ac.createGain();
+   src.buffer=buf;hp.type='highpass';hp.frequency.value=55;comp.threshold.value=-14;comp.ratio.value=3;g.gain.value=.85;
+   src.connect(hp);hp.connect(comp);comp.connect(g);g.connect(ac.destination);
+   noveltySource=src;sounding.add(src);src.onended=()=>{sounding.delete(src);if(noveltySource===src)noveltySource=null;};src.start(t);src.stop(t+dur);return true;
+  }catch(e){return false}
+ }
  function soundMode(mode){
-  if(!state.settings?.uiSounds||reduced())return;
+  if(state.settings?.uiSounds===false||reduced())return;
   try{
    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-   audio=audio||new Ctx();if(audio.state==='suspended')audio.resume().catch(()=>{});
+   audio=unlockPackAudio();if(!audio)return;
    const t=audio.currentTime;
    const tone=(freq,end,start,dur,vol,type='sine')=>{
     const o=audio.createOscillator(),g=audio.createGain();o.type=type;
@@ -23,12 +44,6 @@
     g.gain.setValueAtTime(.0001,t+start);g.gain.exponentialRampToValueAtTime(vol,t+start+.035);
     g.gain.exponentialRampToValueAtTime(.0001,t+start+dur);o.connect(g);g.connect(audio.destination);sounding.add(o);o.onended=()=>sounding.delete(o);o.start(t+start);o.stop(t+start+dur+.015);
    };
-   if(mode==='novelty'){
-    // Original non-musical suspense impact: filtered noise, no sampled soundtrack.
-    const dur=2.05,buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*dur),audio.sampleRate),data=buffer.getChannelData(0);let low=0;
-    for(let i=0;i<data.length;i++){const s=i/audio.sampleRate;low=.965*low+.035*(Math.random()*2-1);const impact=Math.exp(-s*8),swell=Math.sin(Math.PI*Math.min(1,s/dur))**2;data[i]=low*(impact*.8+swell*.6);}
-    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(150,t);filter.frequency.exponentialRampToValueAtTime(950,t+.95);filter.frequency.exponentialRampToValueAtTime(80,t+dur);g.gain.value=.24;src.connect(filter);filter.connect(g);g.connect(audio.destination);sounding.add(src);src.onended=()=>sounding.delete(src);src.start(t);src.stop(t+dur);
-   }
    if(mode==='start'){tone(56,96,0,.75,.065);tone(118,300,.25,.65,.014,'triangle')}
    if(mode==='tear'){tone(140,39,0,.31,.08);tone(560,190,.02,.22,.016,'triangle')}
    if(mode==='card'){tone(294,392,0,.23,.025,'triangle');tone(588,588,.06,.22,.013)}
@@ -96,6 +111,19 @@
   later(()=>{if(live()&&!started)fallback();},5000);
   later(()=>{if(live()&&!ended)fallback();},Math.max(18000,((e.goalDuration||8.4)+10)*1000));
  }
+ function noveltyReveal(index,item,e){
+  const stage=$('packStage'),p=item.p;current.noveltySeen=true;current.noveltyActive=true;
+  for(const o of sounding){try{o.stop()}catch(e){}}sounding.clear();
+  colors('#f4cd79','#7b492f');stage.className='cinemaStage noveltyScene';
+  stage.innerHTML='<div class="noveltySpot"></div><div class="noveltyRevealInner"><div class="noveltyKicker">ONE-TIME NOVELTY EDITION</div><div class="noveltyHeroArt">'+specialEditionArt(e).replace('loading="lazy"','loading="eager"')+'</div><div class="noveltyRevealCaption"><b>102 OVR</b>'+esc(p.name)+' · '+(item.preview?'Reveal preview':'Added to collection')+'</div></div><button type="button" class="btn secondary noveltyAudioBtn">Play reveal sound</button>';
+  const inner=stage.querySelector('.noveltyRevealInner'),button=stage.querySelector('.noveltyAudioBtn'),ticket=sequence;
+  button.addEventListener('click',()=>{playNoveltySound(true)});
+  playNoveltySound();
+  // A direct frame-based opacity ramp is independent of global motion CSS.
+  let started=null;const fade=now=>{if(ticket!==sequence||!current||!inner.isConnected)return;if(started===null)started=now;const progress=Math.min(1,(now-started)/5000);inner.style.opacity=String(progress);if(progress<1)requestAnimationFrame(fade);};
+  requestAnimationFrame(fade);
+  later(()=>{if(!current)return;current.noveltyActive=false;paintProgress(index+1);if(current.preview||current.skipAfterNovelty||reduced())finish();else revealOne(index+1)},7400);
+ }
  function revealOne(index,skipGoalVideo=false){
   if(!current)return;
   window.packPhysics?.clear();
@@ -107,6 +135,7 @@
   stage.className='cinemaStage '+(novelty?'cineNovelty':perfect?'cinePerfect':special?'cineSpecial':'cineRegular');
   $('cineCounter').textContent='Card '+(index+1)+' of '+current.items.length;
   paintProgress(index,index);
+  if(novelty){noveltyReveal(index,item,e);return;}
   if(!skipGoalVideo&&perfect&&e?.goalVideo){goalHighlight(index,item,e);return;}
   const grade=novelty?'ONE-TIME NOVELTY':perfect?p.ovr+' OVR COLLECTOR':e?'COLLECTOR EDITION':p.ovr>=94?'ELITE PLAYER':p.ovr>=88?'RARE PLAYER':'PLAYER CARD';
   const club=novelty?(p.name==='Palm Beach Pete'?'Palm Beach Hockey Club':'Novelty collectible'):FULL_TEAM_NAMES[p.team]||p.team||'No team', title=e?.title||rarity(p);
@@ -117,12 +146,13 @@
    '<div class="cinePresentation"><div class="cinePlayerInfo"><div class="cineTeamLine">'+logo+'<span>'+esc(club)+' · '+esc(p.pos)+'</span></div><div class="cineRating"><b>'+p.ovr+'</b><span>OVR</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(title)+'</p>'+duplicate+'</div><div class="cineCardFrame">'+cardVisual+'<div class="cineCardFloor"></div></div></div>'+
    (perfect?'<div class="cinePerfectFooter"><span>'+p.ovr+' OVERALL</span><i></i><span>COLLECTOR EDITION</span></div>':'');
   if(!novelty)window.packPhysics?.mount(stage,{phase:'card',perfect,accent:perfect?theme[0]:current.pack.accent,secondary:perfect?theme[1]:current.pack.secondary});
-  if(novelty)soundMode('novelty');else if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
+  if(!perfect)soundMode(special?'special':'card');else soundMode('perfect');
   const duration=novelty?3650:p.ovr>100?7100:perfect?6200:special?2850:2150;
   later(()=>{paintProgress(index+1);revealOne(index+1)},duration);
  }
  function finish(){
   if(!current||current.done)return;
+  if(current.preview){cancel();return;}
   clear();current.done=true;
   const {items,meta,pack}=current;
   $('packStage').classList.add('hidden');$('cineProgress').classList.add('hidden');$('packSkip').classList.add('hidden');$('cineResults').classList.remove('hidden');
@@ -135,24 +165,26 @@
  }
  function start(type,items,meta){
   if(current)return;
-  clear();previousFocus=document.activeElement;current={pack:PACKS[type]||PACKS.pro,items,meta,done:false};
+  unlockPackAudio();clear();previousFocus=document.activeElement;current={pack:PACKS[type]||PACKS.pro,items,meta,done:false,noveltySeen:false,noveltyActive:false,preview:!!meta.preview};
   const m=$('packModal');m.classList.add('show');document.body.classList.add('packTheatreOpen');
   $('cinemaPackName').textContent=current.pack.name;
   $('cineResults').classList.add('hidden');$('packStage').classList.remove('hidden');$('cineProgress').classList.remove('hidden');$('packSkip').classList.remove('hidden');
   $('reveal').innerHTML='';$('cineSummary').innerHTML='';
   // Load the authentic card artwork while the wrapper opens, avoiding late image pops.
   if(typeof Image!=='undefined')for(const {p} of items){const img=new Image(),e=editionFor(p);img.src=e?e.art:portraitUrl(p);}
-  if(reduced())finish();else{packOpening();$('packSkip').focus({preventScroll:true});}
+  if(current.preview||reduced()){const idx=items.findIndex(x=>editionFor(x.p)?.onceOnly);if(idx>=0)revealOne(idx);else finish();}else{packOpening();$('packSkip').focus({preventScroll:true});}
  }
  function cancel(){
   clear();current=null;$('packModal')?.classList.remove('show');document.body.classList.remove('packTheatreOpen');
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;
  }
- window.packCinema={start,skip:finish,cancel,get active(){return !!current},get done(){return !!current?.done}};
+ function skip(){if(!current||current.done)return;const idx=current.items.findIndex(x=>editionFor(x.p)?.onceOnly);if(idx>=0&&!current.noveltySeen){clear();current.skipAfterNovelty=true;revealOne(idx);return;}finish();}
+ function preview(p){start('elite',[{p,duplicate:false,preview:true}],{preview:true,duplicateCount:0,uniqueCount:0});}
+ window.packCinema={start,skip,cancel,preview,get active(){return !!current},get done(){return !!current?.done}};
  // Keyboard users can skip the reveal or close its summary without touching a mouse.
  document.addEventListener('keydown',e=>{
   if(!current||$('specialBioDialog')?.open)return;
-  if(e.key==='Escape'){e.preventDefault();if(current.done)closePack();else finish();}
+  if(e.key==='Escape'){e.preventDefault();if(current.done)closePack();else skip();}
   if(e.key==='Tab'){
    const controls=[...$('packModal').querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent!==null);
    if(!controls.length)return;

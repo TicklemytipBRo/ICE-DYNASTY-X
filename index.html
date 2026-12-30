@@ -494,6 +494,19 @@ body.mobileBuild .mobileMoreTools{display:grid;grid-template-columns:1fr 1fr;gap
 .editionArtwork.novelty102 .editionRating small{font-size:4.9cqw;letter-spacing:.04em;margin-top:8%;color:#e4bd65}
 @keyframes noveltyFade{0%,12%{opacity:0;filter:brightness(.3)}100%{opacity:1;filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){.cineNovelty .cinePresentation{animation:none!important}}
+</style><style>
+#packModal #packStage.noveltyScene{display:flex;align-items:center;justify-content:center;isolation:isolate;background:#020204!important;overflow:hidden}
+#packModal .noveltySpot{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#49341890,transparent 62%);pointer-events:none;opacity:.65}
+#packModal .noveltyRevealInner{position:relative;z-index:1;display:grid;align-items:center;justify-items:center;gap:8px;width:100%;height:100%;padding:18px 12px;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;opacity:0}
+#packModal .noveltyRevealInner .noveltyKicker{font-size:clamp(11px,1.6vw,16px);font-weight:800;letter-spacing:.23em;color:#efc978}
+#packModal .noveltyHeroArt{width:min(60vw,calc(47dvh * .73),330px);max-height:100%;overflow:visible;filter:drop-shadow(0 0 30px #d3a34e55)}
+#packModal .noveltyHeroArt .editionArtwork{box-shadow:0 0 25px #d3a34e55;outline:1px solid #d3a34e55}
+#packModal .noveltyRevealCaption{text-align:center;color:#fff;font-size:clamp(14px,2vw,24px);line-height:1.2}
+#packModal .noveltyRevealCaption b{color:#f6d27a;font-size:clamp(24px,3.8vw,44px);display:block}
+#packModal .noveltyAudioBtn{position:absolute;z-index:3;bottom:8px;right:12px;font-size:12px}
+.editionArtwork.novelty102 .editionRating{width:22.9%;height:21.2%;left:2.6%;top:1.8%;padding-left:1.1%;box-sizing:border-box;overflow:hidden}
+.editionArtwork.novelty102 .editionRating strong{display:block;font-size:15.5cqw;transform:scaleX(.83) scaleY(1.23);line-height:1.16}
+@media(max-height:540px){#packModal .noveltyRevealInner{gap:3px;padding:6px}#packModal .noveltyHeroArt{width:min(36vw,36dvh,220px)}#packModal .noveltyAudioBtn{bottom:4px}}
 </style></head>
 <body>
 <div id="studioIntro" role="dialog" aria-modal="true" aria-label="Lazy GPT Studios intro">
@@ -703,10 +716,10 @@ function addNoveltyPulls(type,pulls,collection,roll=Math.random){
  if(!['pro','elite'].includes(type))return pulls;
  const claims=noveltyClaims();
  for(const p of collection)if(NOVELTY_CARD_EDITIONS.some(e=>e.editionId===p.editionId)&&!claims.has(p.editionId))claimNovelty(p.editionId);
- let slot=1;
- for(const e of NOVELTY_CARD_EDITIONS){
-  if(!claims.has(e.editionId)&&roll()<.10&&slot<pulls.length&&claimNovelty(e.editionId))pulls[slot++]=makeSpecialEdition(e);
- }
+ // A single mutually exclusive lottery preserves 10% per available card.
+ const available=NOVELTY_CARD_EDITIONS.filter(e=>!claims.has(e.editionId));
+ const selected=available[Math.floor(roll()*10)];
+ if(selected&&pulls.length>1&&claimNovelty(selected.editionId))pulls[pulls.length-1]=makeSpecialEdition(selected);
  return pulls;
 }
 const STARTER_MAX_OVR=80;
@@ -721,14 +734,15 @@ function specialEditionCard(p,e,showStatus=false){
  const owned=state.collection.some(c=>c.editionId===e.editionId);
  return `<div class="card special editionCard edition-${e.theme}"><button class="editionArtButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="View ${p.name} ${e.title} biography">${specialEditionArt(e)}</button><div class="editionCaption"><div><b>${p.name}</b><small>${e.title} • ${p.ovr} OVR${showStatus?(owned?' • Owned':e.onceOnly?(noveltyClaims().has(e.editionId)?' • Already claimed':' • 10% once-only pull'):' • Elite Pack exclusive'):''}</small></div><button class="editionBioButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="Read ${p.name} special biography">BIO</button></div></div>`;
 }
-function renderSpecialEditions(){const odds=document.getElementById('collectorOdds');if(odds){const pct=SPECIAL_EDITION_PULL_CHANCE*100;odds.textContent='Tap any card for its special bio. Each Elite Pack card has a '+pct+'% combined collector edition chance; all '+SPECIAL_CARD_EDITIONS.length+' editions are equally likely ('+(pct/SPECIAL_CARD_EDITIONS.length).toFixed(2)+'% each). Each novelty card has its own 10% chance per paid Pro or Elite Pack until claimed once on this browser.';}const info=document.getElementById('rosterSnapshotInfo');if(info)info.textContent=PLAYERS.length+' NHL players • '+GOALTENDERS.length+' goalies • '+new Set(PLAYERS.map(p=>p.team)).size+' teams • '+(PLAYERS===LEGACY_PLAYERS?'Backup player pool':'Roster snapshot: Dec 21, 2026 • Custom game OVRs');const el=document.getElementById('specialEditionShowcase');if(el)el.innerHTML=[...SPECIAL_CARD_EDITIONS,...NOVELTY_CARD_EDITIONS].sort((a,b)=>(b.ovr??100)-(a.ovr??100)).map(e=>specialEditionCard(makeSpecialEdition(e),e,true)).join('');const count=document.getElementById('goaliePoolCount'),pool=document.getElementById('goaliePool');if(count)count.textContent='('+GOALTENDERS.length+')';if(pool&&!pool.hasChildNodes())pool.innerHTML=[...GOALTENDERS].sort((a,b)=>a.team.localeCompare(b.team)||b.ovr-a.ovr).map(p=>`<div><b>${p.name}</b><small>${p.team} · ${p.ovr} OVR</small></div>`).join('');}
+function renderSpecialEditions(){const odds=document.getElementById('collectorOdds');if(odds){const pct=SPECIAL_EDITION_PULL_CHANCE*100;odds.textContent='Tap any card for its special bio. Each Elite Pack card has a '+pct+'% combined collector edition chance; all '+SPECIAL_CARD_EDITIONS.length+' editions are equally likely ('+(pct/SPECIAL_CARD_EDITIONS.length).toFixed(2)+'% each). Each unclaimed 102 OVR novelty card has a 10% chance per paid Pro or Elite Pack. Maximum one novelty card per pack; each can be claimed only once on this browser.';}const info=document.getElementById('rosterSnapshotInfo');if(info)info.textContent=PLAYERS.length+' NHL players • '+GOALTENDERS.length+' goalies • '+new Set(PLAYERS.map(p=>p.team)).size+' teams • '+(PLAYERS===LEGACY_PLAYERS?'Backup player pool':'Roster snapshot: Dec 21, 2026 • Custom game OVRs');const el=document.getElementById('specialEditionShowcase');if(el)el.innerHTML=[...SPECIAL_CARD_EDITIONS,...NOVELTY_CARD_EDITIONS].sort((a,b)=>(b.ovr??100)-(a.ovr??100)).map(e=>specialEditionCard(makeSpecialEdition(e),e,true)).join('');const count=document.getElementById('goaliePoolCount'),pool=document.getElementById('goaliePool');if(count)count.textContent='('+GOALTENDERS.length+')';if(pool&&!pool.hasChildNodes())pool.innerHTML=[...GOALTENDERS].sort((a,b)=>a.team.localeCompare(b.team)||b.ovr-a.ovr).map(p=>`<div><b>${p.name}</b><small>${p.team} · ${p.ovr} OVR</small></div>`).join('');}
 function openSpecialBio(id){
  const e=editionFor({editionId:id});if(!e)return;
  const p=makeSpecialEdition(e),dialog=document.getElementById('specialBioDialog'),content=document.getElementById('specialBioContent');
  if(!dialog||!content)return;
- content.innerHTML=`<div class="specialBioArtwork">${specialEditionArt(e)}</div><div class="specialBioCopy"><div class="small editionKicker">${e.title} • ${p.ovr} OVR</div><h2 id="specialBioTitle">${p.name}</h2><p class="sub">${e.label}</p><h3>${e.headline}</h3><p>${e.bio}</p><div class="editionAttributes">${Object.entries(e.attributes).map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>${e.synergies?`<div class="editionTraits"><b>Synergies</b><p>${e.synergies.join(" · ")}</p><b>Abilities</b><p>${e.abilities.join(" · ")}</p></div>`:''}<p class="sub">${p.ovr} OVR collector edition • ${e.onceOnly?'10% per paid Pro or Elite Pack; one lifetime pull per browser.':'Elite Pack exclusive.'}${e.chemistry!==undefined?` Card chemistry: ${e.chemistry}.`:''} Attributes shown are the printed art's ratings.</p><button class="btn secondary" type="button" onclick="closeSpecialBio()">Close</button></div>`;
+ content.innerHTML=`<div class="specialBioArtwork">${specialEditionArt(e)}</div><div class="specialBioCopy"><div class="small editionKicker">${e.title} • ${p.ovr} OVR</div><h2 id="specialBioTitle">${p.name}</h2><p class="sub">${e.label}</p><h3>${e.headline}</h3><p>${e.bio}</p><div class="editionAttributes">${Object.entries(e.attributes).map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>${e.synergies?`<div class="editionTraits"><b>Synergies</b><p>${e.synergies.join(" · ")}</p><b>Abilities</b><p>${e.abilities.join(" · ")}</p></div>`:''}<p class="sub">${p.ovr} OVR collector edition • ${e.onceOnly?'10% per paid Pro or Elite Pack; never together, one lifetime pull per browser.':'Elite Pack exclusive.'}${e.chemistry!==undefined?` Card chemistry: ${e.chemistry}.`:''} Attributes shown are the printed art's ratings.</p>${e.onceOnly?`<button class="btn gold" type="button" onclick="previewNovelty(\'${e.editionId}\')">Preview 102 OVR reveal</button>`:''}<button class="btn secondary" type="button" onclick="closeSpecialBio()">Close</button></div>`;
  if(!dialog.open)dialog.showModal();
 }
+function previewNovelty(id){const e=editionFor({editionId:id});if(!e?.onceOnly||!window.packCinema?.preview)return;closeSpecialBio();window.packCinema.preview(makeSpecialEdition(e));}
 function closeSpecialBio(){document.getElementById('specialBioDialog')?.close()}
 const FULL_TEAM_NAMES=Object.fromEntries(Object.entries(TEAMS).map(([n,a])=>[a,n]));
 const defaultObjectives=[
@@ -1462,7 +1476,7 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 </script>
 
 
-<link rel="stylesheet" href="assets/pack-physics.css?v=1"><script src="assets/pack-physics.js?v=1"></script><script src="assets/pack-cinematics.js?v=novelty102"></script>
+<link rel="stylesheet" href="assets/pack-physics.css?v=1"><script src="assets/pack-physics.js?v=1"></script><script src="assets/pack-cinematics.js?v=novelty-reveal-3"></script>
 <script src="assets/dynasty-hub.js?v=clubwheel1"></script>
 <script src="assets/music-dock.js?v=1"></script>
 <script id="mobileEditionScript">
