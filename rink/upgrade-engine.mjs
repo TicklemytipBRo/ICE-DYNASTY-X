@@ -1,5 +1,5 @@
-import {ICE,bladeTarget} from './physics.mjs?v=legends1';
-import {HockeyGame,clamp} from './engine.mjs?v=hell1';
+import {ICE,bladeTarget} from './physics.mjs?v=legacy25';
+import {HockeyGame,clamp} from './engine.mjs?v=legacy25';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {
@@ -57,7 +57,7 @@ export class HockeyGamePlus extends HockeyGame {
   const own=this.penalties.filter(n=>n.team===team).length,other=this.penalties.filter(n=>n.team!==team);if(other.length>own){this.penalties.splice(this.penalties.indexOf(other[0]),1);this.applyPenalties();}
   const frames=this.replayFrames?.slice(-180)??[];super.goal(team);if(this.settings.replays!==false&&frames.length>12){this.replay={frames,time:0,live:this.capture()};this.mode='replay';this.emit('replay');}
  }
- capture(){return{players:this.players.map(p=>({x:p.x,z:p.z,vx:p.vx,vz:p.vz,fx:p.fx,fz:p.fz,skate:p.skate,butterfly:p.butterfly,stun:p.stun,action:p.action,blade:p.blade?{...p.blade}:null,glove:p.glove,blocker:p.blocker})),puck:{...this.puck}};}
+ capture(){return{players:this.players.map(p=>({x:p.x,z:p.z,vx:p.vx,vz:p.vz,fx:p.fx,fz:p.fz,skate:p.skate,butterfly:p.butterfly,stun:p.stun,action:p.action,blade:p.blade?{...p.blade}:null,brokenStick:!!p.brokenStick,stickFlex:p.stickFlex||0,glove:p.glove,blocker:p.blocker})),puck:{...this.puck}};}
  pose(frame){this.players.forEach((p,i)=>Object.assign(p,frame.players[i]));Object.assign(this.puck,frame.puck);}
  skipReplay(){if(!this.replay)return;const resume=this.replay.resume;this.pose(this.replay.live);this.replay=null;this.replayFrames=[];if(resume){this.mode='play';return;}this.mode='goal';this.phaseTimer=1.3;}
  beginAttempt(){

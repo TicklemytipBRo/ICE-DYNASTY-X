@@ -1,13 +1,13 @@
 import {installOfficials} from './officials.mjs?v=manager1';
 import {mascotTick} from './mascot.mjs?v=shift360';
-import {ICE} from './physics.mjs?v=legends1';
+import {ICE} from './physics.mjs?v=legacy25';
 import {net,decorate,score} from './studio.mjs?v=shift360';
 import {screenPuckIndicator} from './stick-control.mjs?v=puckfollow2';
-import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=legends1';
+import {buildAthlete,animateAthlete,buildViewmodel,updateViewmodel,buildCrowd,animateCrowd,setupReflection,drawReflection} from './visual-x.mjs?v=legacy25';
 import {ArenaDetail} from './arena-detail.mjs?v=shift360';
 import {teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import * as THREE from './vendor/three.module.js';
-import { TEAMS, clamp } from './engine.mjs?v=legends1';
+import { TEAMS, clamp } from './engine.mjs?v=legacy25';
 const UP=new THREE.Vector3(0,1,0);
 export class RinkRenderer {
   constructor(container,game){
@@ -25,7 +25,7 @@ export class RinkRenderer {
     const fill=new THREE.DirectionalLight(0x85b8ff,1.3);fill.position.set(40,45,-45);this.scene.add(fill);
     this.goalLight=new THREE.PointLight(0xcefa54,0,70,1);this.goalLight.position.set(0,12,0);this.scene.add(this.goalLight);
     this.matCache=new Map();this.boxGeometry=new THREE.BoxGeometry(1,1,1);this.sphereGeometry=new THREE.SphereGeometry(1,20,14);this.cylinderGeometry=new THREE.CylinderGeometry(1,1,1,14);
-    this.serviceGate=[];this.buildRink();this.buildStands();this.officials=installOfficials(this);this.skaterGroup=new THREE.Group();this.scene.add(this.skaterGroup);this.players=[];this.rebuildPlayers();
+    this.winter=new URLSearchParams(location.search).has('winter');this.serviceGate=[];this.buildRink();this.buildStands();if(this.winter)this.buildWinter();this.officials=installOfficials(this);this.skaterGroup=new THREE.Group();this.scene.add(this.skaterGroup);this.players=[];this.rebuildPlayers();
     this.trainingMarker=new THREE.Mesh(new THREE.RingGeometry(2.8,3.3,40),new THREE.MeshBasicMaterial({color:0xcefa54,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:.8}));this.trainingMarker.rotation.x=-Math.PI/2;this.scene.add(this.trainingMarker);
     this.puckMesh=this.mesh(this.cylinderGeometry,0x050810,[.48,.25,.48],[0,.25,0]);this.puckMesh.castShadow=true;this.scene.add(this.puckMesh);
     this.puckDot=new THREE.Mesh(new THREE.RingGeometry(.84,1.32,48),new THREE.MeshBasicMaterial({color:0xffe94b,transparent:true,opacity:.93,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));this.puckDot.rotation.x=-Math.PI/2;this.puckDot.renderOrder=50;this.scene.add(this.puckDot);
@@ -90,6 +90,7 @@ export class RinkRenderer {
   buildStands(){
     this.scene.add(this.box(0x0c1827,[210,2,155],[0,-4,0]));
     buildCrowd(this);
+    if(this.winter)return;
     // The light ribbons and truss frame the playable rink.
     for(const z of [-57,57]){
       this.scene.add(this.box(0x183d5a,[160,.65,1],[0,15,z],{emissive:0x3b82a1,emissiveIntensity:.5}));
@@ -97,11 +98,12 @@ export class RinkRenderer {
       this.scene.add(this.box(0x162b40,[150,.6,.9],[0,32.5,z*.65]));
     }
   }
+  buildWinter(){this.scene.background=new THREE.Color(0x789dbb);this.scene.fog=new THREE.FogExp2(0x9fb8c8,.0035);const count=1400,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*170;positions[i*3+1]=Math.random()*55;positions[i*3+2]=(Math.random()-.5)*115;}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));this.snow=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size:.23,transparent:true,opacity:.72,depthWrite:false}));this.scene.add(this.snow);for(const side of [-1,1]){const hill=this.mesh(this.sphereGeometry,0xe2f0f8,[58,7,15],[0,-2,side*83]);this.scene.add(hill);}}
   refreshArena(){const team=teamPresentation(this.game.settings,0,TEAMS);decorate(this,team);
     this.styleStick(this.manualRig,team);
   }
   rebuildPlayers(){if(this.decor)this.refreshArena();
-    for(const p of this.players){this.skaterGroup.remove(p.group);if(p.rig)this.scene.remove(p.rig.root);for(const resource of p.disposable??[])resource.dispose();}this.players=[];
+    for(const p of this.players){this.skaterGroup.remove(p.group);if(p.rig){this.scene.remove(p.rig.root);p.rig.shaft.geometry.dispose();}for(const resource of p.disposable??[])resource.dispose();}this.players=[];
     this.rosterVersion=this.game.rosterVersion;
     for(const p of this.game.players){const team=teamPresentation(this.game.settings,p.team,TEAMS);const model=this.buildSkater(p,team);model.rig=this.createBladeRig(team);this.players.push(model);}
   }
@@ -120,7 +122,7 @@ export class RinkRenderer {
   createBladeRig(team){
     const root=new THREE.Group();
     // Unit-length shaft. Every finish, grip wrap and paddle shares its axis.
-    const shaft=this.box(0x122132,[.125,1,.105]);
+    const shaft=this.box(0x122132,[.125,1,.105]);shaft.geometry=new THREE.BoxGeometry(1,1,1,1,8,1);shaft.userData.base=Float32Array.from(shaft.geometry.attributes.position.array);
     const grip=this.box(0x122132,[1.09,.22,1.09],[0,.39,0]);
     const paddle=this.box(0x122132,[1.85,.49,1.6],[0,-.255,0]);
     const bands=Array.from({length:4},()=>this.box(0xffffff,[1.03,.026,1.03]));
@@ -147,7 +149,7 @@ export class RinkRenderer {
   }
   drawBladeRig(p,rig,active,first=false){
     const b=p?.blade;
-    rig.root.visible=!!(active&&b&&p.active!==false);
+    rig.root.visible=!!(active&&b&&p.active!==false&&!p.brokenStick);
     if(!rig.root.visible)return;
     const hand=p.id===this.game.selected?(this.hand||1):(p.hand==='L'?-1:1);
     const {shaft,blade,heel,handle,axis,tape,paddle}=rig;
@@ -170,11 +172,11 @@ export class RinkRenderer {
     shaft.position.lerpVectors(heel,handle,.5);
     axis.subVectors(handle,heel);
     shaft.scale.y=Math.max(.08,axis.length());
-    shaft.quaternion.setFromUnitVectors(UP,axis.normalize());
+    shaft.quaternion.setFromUnitVectors(UP,axis.normalize());const flex=p.stickFlex||0,prev=shaft.userData.flex||0;if(Math.abs(flex-prev)>.015||(!flex&&prev)){const a=shaft.geometry.attributes.position,base=shaft.userData.base;for(let i=0;i<a.count;i++){const y=base[i*3+1];a.setX(i,base[i*3]+Math.sin((y+.5)*Math.PI)*flex*1.8);}a.needsUpdate=true;shaft.userData.flex=flex;}
     paddle.visible=!!p.goalie;
   }
   render(dt){
-    const g=this.game;if(this.rosterVersion!==g.rosterVersion)this.rebuildPlayers();this.visualTime+=dt;if(this.iceMaterial)this.iceMaterial.roughness=.10;const inMenu=g.mode==='menu';
+    const g=this.game;if(this.rosterVersion!==g.rosterVersion)this.rebuildPlayers();this.visualTime+=dt;if(this.snow){const a=this.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){const y=a.getY(i)-dt*3.8;a.setY(i,y<0?55:y);a.setX(i,((a.getX(i)+85+dt*.8)%170)-85);}a.needsUpdate=true;}if(this.iceMaterial)this.iceMaterial.roughness=.10;const inMenu=g.mode==='menu';
     let cx=0,cz=0;const aspect=this.camera.aspect;
     if(!inMenu&&aspect<1){cx=clamp(g.puck.x*.83,-33,33);cz=clamp(g.puck.z*.2,-4,4);}
     else if(!inMenu&&this.cameraMode==='follow'){cx=clamp(g.puck.x*.65,-26,26);cz=g.puck.z*.23;}
@@ -234,5 +236,6 @@ export class RinkRenderer {
     mascotTick(this,g);this.decor.render(dt);score(this);animateCrowd(this);if(this.quality!=='performance'&&(first||Math.floor(this.visualTime*30)%2===0))drawReflection(this);this.renderer.render(this.scene,this.camera);
   }
 }
+
 
 

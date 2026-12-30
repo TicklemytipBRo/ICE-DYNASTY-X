@@ -42,12 +42,13 @@ export function setBlade(p,target,dt,maxSpeed=58){
  p.blade.y=Math.max(p.blade.y,ICE.floor+Math.abs(Math.sin(p.blade.roll))*.56);
 }
 export function goalieEquipment(p){
- const hand=p.shootingHand===-1?-1:1,low=p.butterfly;
+ const hand=p.shootingHand===-1?-1:1,low=p.butterfly||p.diving;
  const glove=clamp(p.glove||0,0,1),blocker=clamp(p.blocker||0,0,1);
  return [
   {center:local(p,.65,low?.50:.78,-(low?1.17:.53)),r:low?.87:.66,kind:low?'butterfly':'pad'},
   {center:local(p,.65,low?.50:.78,low?1.17:.53),r:low?.87:.66,kind:low?'butterfly':'pad'},
   ...(low?[{center:local(p,.64,.51,0),r:.53,kind:'butterfly'}]:[]),
+  ...(p.diving?[{center:local(p,.72,.66,Math.sign(p.vz||1)*1.9),r:.78,kind:'desperation'}]:[]),
   {center:local(p,.16,low?1.52:2.15,0),r:low?.70:.78,kind:'body'},
   {center:local(p,.83+glove*.35,(low?1.38:1.92)+glove*.78,-hand*(1.04+glove*.67)),r:.52,kind:'glove'},
   {center:local(p,.80+blocker*.38,(low?1.35:1.88)+blocker*.52,hand*(1.00+blocker*.65)),r:.48,kind:'blocker'},
@@ -57,10 +58,10 @@ export function goalieEquipment(p){
 export function skating(p,ax,az,dt,speed,stop=false,facing=null){
  const enabled=Math.hypot(ax,az)>.05&&p.stun<=0,n=unit(V(ax,0,az)),v=V(p.vx,0,p.vz);
  let next;
- if(stop)next=scale(v,Math.exp(-dt*10));
+ if(stop){next=scale(v,Math.exp(-dt*12));p.edgeLoad=0;}
  else if(enabled){
   const forward=dot(v,n),lateral=sub(v,scale(n,forward)),edge=Math.abs(forward)/(mag(v)||1),turn=forward<0?5.9:2.4+edge*1.8;
-  const acceleration=forward<0?39:21+edge*5;
+  const cross=Math.abs(v.x*n.z-v.z*n.x);p.edgeLoad=clamp(cross/Math.max(1,speed),0,1);const acceleration=forward<0?39:21+edge*5+Math.min(5,cross*.42);
   const ahead=forward+clamp(speed-forward,-acceleration*dt,acceleration*dt);
   next=add(scale(n,ahead),scale(lateral,Math.exp(-dt*turn)));
   if(mag(next)>speed*1.15)next=scale(next,speed*1.15/mag(next));
@@ -134,7 +135,7 @@ export function stepPuck(game,dt){
   else {k.vx*=Math.exp(-.025*h);k.vz*=Math.exp(-.025*h);}
   for(const p of players){
    if(p.stun>0.3)continue;
-   if(p.blade&&p.prevBlade){
+   if(p.blade&&p.prevBlade&&!p.brokenStick){
     const b={...mix(p.prevBlade,p.blade,t),yaw:p.prevBlade.yaw+(p.blade.yaw-p.prevBlade.yaw)*t,pitch:p.prevBlade.pitch+angleDelta(p.blade.pitch,p.prevBlade.pitch)*t,roll:(p.prevBlade.roll||0)+angleDelta(p.blade.roll||0,p.prevBlade.roll||0)*t};
     const {center,t:along}=nearestOnBlade(k,b);
     // Track the same material point across both poses, including vertical toe rotation.
@@ -145,9 +146,10 @@ export function stepPuck(game,dt){
     // The referee's drop is a low-energy stick contest, not a full slapshot.
     // Reduce the bounce only during the draw and keep normal loft in live play.
     const receive=p.aiReceive&&(game.settings.manager||p.id!==game.selected)&&!p.goalie&&!drawContact;
-    const hit=bounce(k,center,.145,bv,drawContact?.14:receive?.075:.09+.51*hard,drawContact||receive?0:Math.sin(b.pitch)*.48,receive?.48:.34-.14*hard);
+    const flex=drawContact||receive?0:clamp((p.stickFlex||0)*.06,0,.10);
+    const hit=bounce(k,center,.145,bv,drawContact?.14:receive?.075:.09+.51*hard+flex,drawContact||receive?0:Math.sin(b.pitch)*.48,receive?.48:.34-.14*hard);
     if(hit&&drawContact){k.vy=clamp(k.vy,-2,1.5);const drawSpeed=Math.hypot(k.vx,k.vz);if(drawSpeed>25){k.vx*=25/drawSpeed;k.vz*=25/drawSpeed;}}
-    if(hit&&hit.impulse>.22){k.spin=clamp((k.spin||0)*.55+(bv.x*Math.sin(b.yaw)-bv.z*Math.cos(b.yaw))*.065,-8,8);game.physicalTouch?.(p,hit,bv,'stick');}
+    if(hit&&hit.impulse>.22){k.spin=clamp((k.spin||0)*.55+(bv.x*Math.sin(b.yaw)-bv.z*Math.cos(b.yaw))*.065,-8,8);game.physicalTouch?.(p,hit,bv,'stick');if(!drawContact&&!p.goalie&&hard>.8&&hit.impulse>18){p.stickFlex=Math.max(p.stickFlex||0,hard);p.stickWear=(p.stickWear||0)+hit.impulse*.0016;if(p.stickWear>1.25){p.brokenStick=true;game.emit('stickbreak',{team:p.team,player:p.id,playerName:p.name});}}}
    }
    const equipment=p.goalie?goalieEquipment(p):[
     {center:local(p,.04,.50,-.42),r:.40,kind:'skate'},
@@ -157,7 +159,7 @@ export function stepPuck(game,dt){
     {center:local(p,.08,3.68,0),r:.44,kind:'helmet'}];
    for(const e of equipment){
     const impactVelocity=V(p.vx,0,p.vz);
-    const hit=bounce(k,e.center,e.r,impactVelocity,p.goalie?.38:.44,0,.14);
+    const hit=bounce(k,e.center,e.r,impactVelocity,p.goalie?(e.kind==='glove'?.14:e.kind==='blocker'?.56:e.kind==='desperation'?.31:.40):.44,0,.14);
     if(hit&&hit.impulse>.5){
      if(p.goalie){const shot=k.shot&&k.lastTeam!==p.team;const shooter=k.lastOwner;
       if(shot){game.stats.saves[p.team]++;game.emit('save',{team:p.team,manual:p.id===game.selected,shot:true,saveKind:e.kind,goalieName:p.name,player:p.id,shooterName:game.players[shooter]?.name});}
@@ -193,3 +195,4 @@ export function stickContacts(game,dt){
   game.emit('stickcheck',{team:winner.team,player:winner.id,playerName:winner.name,target:loser.id,targetName:loser.name});
  }
 }
+

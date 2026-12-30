@@ -47,7 +47,7 @@ function openArena(config,onResult=null){
  active={config,onResult,settled:false};closeSetup();arena.hidden=false;arena.classList.toggle('dx-tutorial-arena',!!config.tutorial);document.body.classList.add('dx-in-arena');
  $('dxExit').textContent=config.tutorial?'Return to tutorial':config.career?'Return to Be a Pro':'Return to franchise';
  $('dxFixture').textContent=fixture[1]+' @ '+fixture[0]+' · '+(config.tutorial?'Guided practice · ':config.training?'Training · ':config.development?'Affiliate · ':config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=hell1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=legacy25';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
 }
 window.dxOpenTutorial=(role,onDone)=>{
  if(active||!state.userTeam)return false;
@@ -95,7 +95,7 @@ function settle(msg){
  }finally{generateScore=oldScore;buildGameEvents=oldEvents;}
 }
 const backHome=()=>{closeArena(true);show('season');};
-window.dxQuickStart=()=>{if(window.openQuickLineup)window.openQuickLineup();else window.open('./rink/?v=hell1&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
+window.dxQuickStart=()=>{if(window.openQuickLineup)window.openQuickLineup();else window.open('./rink/?v=legacy25&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shell.hidden)closeSetup();});
 const h=document.querySelector('#home .hero-main .buttons');if(h){const b=document.createElement('button');b.className='btn dx-play';b.innerHTML='PLAY SCHEDULED GAME IN 3D <span>↗</span>';b.onclick=setup;h.prepend(b);const quick=h.querySelector('[onclick="quickPlay()"]');if(quick)quick.textContent='SIMULATE GAME';}
 const season=document.querySelector('#season .buttons');if(season){const b=document.createElement('button');b.className='btn dx-play';b.textContent='PLAY NEXT GAME IN 3D';b.onclick=setup;season.prepend(b);}
@@ -151,10 +151,10 @@ function toolRow(withSave){
  add('QUICK 3D ARENA',()=>window.dxQuickStart(),'#79f1ca');
  add('BE A PRO 3D',()=>window.openBapCareer?.(),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
- const b=add(label,()=>window.open('./rink/?v=clubwheel1&edit='+id,'_blank','noopener'));
+ const b=add(label,()=>window.open('./rink/?v=legacy25&edit='+id,'_blank','noopener'));
  b.title='Opens Quick Match in a new tab. Save your design there.';
  }
- add('PHYSICS PRACTICE',()=>window.open('./rink/?v=clubwheel1&practice=1','_blank','noopener'),'#ffd681');
+ add('PHYSICS PRACTICE',()=>window.open('./rink/?v=legacy25&practice=1','_blank','noopener'),'#ffd681');
  if(withSave)add('SAVE GAME',saveRun,'#cefa54');
  return row;
 }
@@ -171,6 +171,7 @@ if(nav){
  const saveBtn=document.createElement('button');saveBtn.className='tab dx-tab';saveBtn.textContent='SAVE GAME';saveBtn.onclick=()=>saveRun(saveBtn);nav.prepend(saveBtn);
 }
 })();
+
 
 
 

@@ -178,13 +178,13 @@ export function buildCrowd(view){
   if(i%29===0&&p.row>0){let o=new THREE.Mesh(handGeo,handMats[i%3]);o.position.set(p.x+.55,p.y+1.03,p.z);o.rotation.y=p.rot;view.scene.add(o);foam.push({o,p,phase:random(i)*6});}
  });
  Object.values(meshes).forEach(m=>{m.instanceMatrix.needsUpdate=true;view.scene.add(m);});
- view.crowdFans={signs,foam,towels,count:people.length};
+ view.crowdFans={signs,foam,towels,count:people.length,meshes};
 }
 export function animateCrowd(view){
- if(!view.crowdFans)return;const t=view.visualTime,amp=(view.flash>0||view.reaction>0)?.28:.075;
- for(const {o,p,phase} of view.crowdFans.signs){o.position.y=p.y+2.2+Math.sin(t*3+phase)*amp;o.rotation.z=Math.sin(t*2+phase)*amp;}
+ if(!view.crowdFans)return;const t=view.visualTime,g=view.game,blowout=g.period>=3&&Math.abs(g.score[0]-g.score[1])>=5&&g.clock<g.settings.periodLength*.7,cheer=view.flash>0||view.reaction>0,amp=cheer?.28:blowout?.025:.075;const fans=view.crowdFans;if(fans.meshes){for(const [name,mesh] of Object.entries(fans.meshes)){const count=fans.count*(name==='arm'||name==='leg'?2:1);mesh.count=name==='seat'?count:Math.floor(count*(blowout?.72:1));}}
+ for(const {o,p,phase} of view.crowdFans.signs){o.visible=!blowout||p.row<6;o.position.y=p.y+2.2+Math.sin(t*3+phase)*amp;o.rotation.z=Math.sin(t*2+phase)*amp;}
  for(const {o,p,phase} of view.crowdFans.towels||[]){const cheer=view.flash>0||view.reaction>0;o.position.y=p.y+1.65+(cheer?.5*Math.sin(t*7+phase):0);o.rotation.z=cheer?Math.sin(t*10+phase)*1.2:.13;}
- for(const {o,p,phase} of view.crowdFans.foam){o.rotation.z=Math.sin(t*3.2+phase)*((view.flash>0||view.reaction>0)?.5:.13);o.position.y=p.y+1.03+Math.sin(t*2.7+phase)*amp;}
+ for(const {o,p,phase} of view.crowdFans.foam){o.visible=!blowout||p.row<6;o.rotation.z=Math.sin(t*3.2+phase)*((view.flash>0||view.reaction>0)?.5:.13);o.position.y=p.y+1.03+Math.sin(t*2.7+phase)*amp;}
 }
 export function setupReflection(view){
  view.mirrorCamera=new THREE.PerspectiveCamera();view.mirrorTarget=new THREE.WebGLRenderTarget(768,432,{depthBuffer:true});view.mirrorMatrix=new THREE.Matrix4();view.mirrorClip=new THREE.Plane(new THREE.Vector3(0,1,0),-.025);
@@ -205,4 +205,5 @@ export function drawReflection(view){
  view.iceMesh.visible=false;if(view.fpModel)view.fpModel.root.visible=false;r.clippingPlanes=[view.mirrorClip];r.shadowMap.autoUpdate=false;
  r.setRenderTarget(view.mirrorTarget);r.clear();r.render(scene,m);r.setRenderTarget(null);r.clippingPlanes=old;r.shadowMap.autoUpdate=shadow;view.iceMesh.visible=true;if(view.fpModel)view.fpModel.root.visible=fp;
 }
+
 

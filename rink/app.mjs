@@ -3,19 +3,19 @@ import {mountLobby} from './lobby.mjs?v=shift360';
 import {openArena} from './studio.mjs?v=shift360';
 import {MouseStick,CAMERAS,wrapAngle,aimFromBlade,performStickGesture,followPuckPose} from './stick-control.mjs?v=puckfollow2';
 import {MouseAcademy} from './mouse-academy.mjs?v=variety2';
-import {CompatibilityRenderer} from './fallback-render.mjs?v=legends1';
-import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=hell1';
+import {CompatibilityRenderer} from './fallback-render.mjs?v=legacy25';
+import {cardRoster,cameraInput,mapMatchEvent} from './dynasty-engine.mjs?v=legacy25';
 import {installRinkUpdate} from './rink-update.mjs?v=shift360';
 import {installClubhouse} from './clubhouse-ui.mjs?v=shift360';
-import { TEAMS, clamp } from './engine.mjs?v=hell1';
-import { EliteGame } from './elite-engine.mjs?v=hell1';
+import { TEAMS, clamp } from './engine.mjs?v=legacy25';
+import { EliteGame } from './elite-engine.mjs?v=legacy25';
 import {withManagerRules} from './manager-rules.mjs?v=manager1';
 const HockeyGame=withManagerRules(EliteGame);
 import {installElite} from './elite-ui.mjs?v=legends1';
 import {customizeRoster,teamPresentation,teamPack} from './team-builder.mjs?v=shift360';
 import { installExpansion } from './expansion-ui.mjs?v=shift360';
 let legends=null,expansion=null,academy=null;const mouse=new MouseStick();let track=false,rightLook=false,altLook=false,rightDistance=0,lastMouse=null,stickFacing=0,hadLock=false;
-import { RinkRenderer } from './render.mjs?v=manager1';
+import { RinkRenderer } from './render.mjs?v=legacy25';
 import { ArenaAudio } from './audio.mjs?v=booth-8';
 import { Controls, LABELS, keyLabel, DEFAULTS } from './controls.mjs?v=physics1';
 import { RosterStore } from './roster-store.mjs?v=booth-8';
@@ -65,8 +65,10 @@ function dxConfigure(c){
  $('start').innerHTML=c.tutorial?'START GUIDED PRACTICE <span>→</span>':'DROP THE PUCK <span>→</span>';$('mode-description').textContent=c.tutorial?'Learn the controls without changing your season':c.career?'Your career player · player lock active':c.role==='manager'?'Both teams are controlled by AI. Watch and challenge calls.':'Your franchise lineup · every result counts';$('mode-note').textContent=c.tutorial?'GUIDED SKILLS ACADEMY':c.career?'BE A PRO · '+c.profile.name+' #'+c.profile.number:'COLLECTED CARDS ON ICE';if(c.career){document.querySelector('.card-header span').textContent='BE A PRO · SCHEDULED GAME';$('home-player').disabled=true;}
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||!dynastyEmbedded)return;const m=e.data;if(m?.type==='DX_INIT')dxConfigure(m.config);if(m?.type==='DX_ACK'&&m.token===dynasty?.token){dxAck=true;const el=$('dx-result-status');if(el)el.textContent=(dynasty?.career?'RECORDED · Career statistics and XP updated.':'RECORDED · Franchise standings and coins updated.');}});
+const winter=new URLSearchParams(location.search).has('winter');let legacyComment='',legacyUntil=0,legacyGoals={},legacyFriendLogged=false;
+function legacyBroadcast(e){if(e.type==='start'){legacyGoals={};legacyFriendLogged=false;legacyComment='';return;}if(game.training||game.drill)return;const p=e.playerName||e.scorerName||e.goalieName||'',rival=['EDM-CGY','CGY-EDM','BOS-MTL','MTL-BOS','TOR-MTL','MTL-TOR','NYR-NYI','NYI-NYR'].includes(TEAMS[game.settings.home].short+'-'+TEAMS[game.settings.away].short);let t='';if(e.type==='goal'){const n=e.scorerName||'The scorer';legacyGoals[n]=(legacyGoals[n]||0)+1;t=legacyGoals[n]===3?n+' completes the hat trick!':Math.abs(game.score[0]-game.score[1])===0?n+' ties the game!':n+' finds the back of the net!';if(rival)t+=' Big moment in this rivalry.';}else if(e.type==='save')t=p+' shuts the door'+(e.saveKind==='desperation'?' with a desperation stop!':'.');else if(e.type==='stickbreak')t=p+' breaks a stick! Skate to the bench for a replacement.';else if(e.type==='stickreplace')t=p+' has a fresh stick.';else if(e.type==='completepass'&&Math.random()<.22)t=p+' connects with '+(e.targetName||'a teammate')+'.';else if(e.type==='hit'&&Math.random()<.35)t=p+' finishes the check.';if(t){legacyComment=t;legacyUntil=performance.now()+4200;}}
 const game=new HockeyGame({onEvent:event=>{
-  audio.event(event.type,event.team,TEAMS[game.settings.home].short,game.settings.club);if(!game.training)expansion?.onEvent(event);dxCapture(event);academy?.onEvent(event);
+  legacyBroadcast(event);audio.event(event.type,event.team,TEAMS[game.settings.home].short,game.settings.club);if(!game.training)expansion?.onEvent(event);dxCapture(event);academy?.onEvent(event);
   if(event.type==='shiftstart'){mouse.reset();toast('Your shift · back on the ice');}
   if(event.type==='bench')toast('On the bench · V view · R replay');
   if(event.type==='goal'){
@@ -102,7 +104,7 @@ function start(type="exhibition"){
   if(typeof type!=="string")type="exhibition";if(type==='club')refreshClub();
   if(!view){toast('Enable graphics acceleration and reload to play in 3D.');return;}const h=rosterStore.get(TEAMS[home].short),a=rosterStore.get(TEAMS[away].short);if(!h||!a){toast('Wait for both team rosters to load');return;}
   audio.unlock().then(()=>audio.warmVoices(expansion.broadcast.desk)).catch(()=>{});resetInput();hideModal();
-  let matchOptions=expansion.options(type);if(dynasty){dxEvents=[];dxLast=[{},{}];dxSent=false;dxAck=false;matchOptions={...matchOptions,club:dynasty.club?.enabled?{...dynasty.club,enabled:true}:{enabled:false},customPlayer:dynasty.career?{...dynasty.profile,enabled:true}:null,pro:dynasty.career&&!dynasty.training?dynasty.pro:null,matchType:dynasty.training?dynasty.drillType:'exhibition',rules:!dynasty.training,manager:dynasty.role==='manager',replays:!dynasty.training&&dynasty.role!=='manager'};}if(!dynasty&&!quickCards&&matchOptions.club.enabled){const roster=expansion.homeRoster(h.players,matchOptions.club);chosenSkaters[TEAMS[home].short]=roster.find(p=>!['D','G'].includes(p.position))?.id;chosenGoalies[TEAMS[home].short]=roster.find(p=>p.position==='G')?.id;}game.start({...matchOptions,home,away,difficulty:$('difficulty').value,periodLength:Number($('period-length').value),playerMode,homeSkater:chosenSkaters[TEAMS[home].short],homeGoalie:chosenGoalies[TEAMS[home].short],awaySkater:chosenSkaters[TEAMS[away].short],awayGoalie:chosenGoalies[TEAMS[away].short]},dynasty?dxSources(h,a):[quickCards&&type==='exhibition'?quickHome(h):customizeRoster(expansion.homeRoster(h.players,matchOptions.club),matchOptions.club),a.players]);
+  let matchOptions=expansion.options(type);if(dynasty){dxEvents=[];dxLast=[{},{}];dxSent=false;dxAck=false;matchOptions={...matchOptions,club:dynasty.club?.enabled?{...dynasty.club,enabled:true}:{enabled:false},customPlayer:dynasty.career?{...dynasty.profile,enabled:true}:null,pro:dynasty.career&&!dynasty.training?dynasty.pro:null,matchType:dynasty.training?dynasty.drillType:'exhibition',rules:!dynasty.training,manager:dynasty.role==='manager',replays:!dynasty.training&&dynasty.role!=='manager'};}if(!dynasty&&!quickCards&&matchOptions.club.enabled){const roster=expansion.homeRoster(h.players,matchOptions.club);chosenSkaters[TEAMS[home].short]=roster.find(p=>!['D','G'].includes(p.position))?.id;chosenGoalies[TEAMS[home].short]=roster.find(p=>p.position==='G')?.id;}game.start({...matchOptions,winter,home,away,difficulty:$('difficulty').value,periodLength:Number($('period-length').value),playerMode,homeSkater:chosenSkaters[TEAMS[home].short],homeGoalie:chosenGoalies[TEAMS[home].short],awaySkater:chosenSkaters[TEAMS[away].short],awayGoalie:chosenGoalies[TEAMS[away].short]},dynasty?dxSources(h,a):[quickCards&&type==='exhibition'?quickHome(h):customizeRoster(expansion.homeRoster(h.players,matchOptions.club),matchOptions.club),a.players]);
   view.yaw=0;view.pitch=-.40;stickFacing=0;track=false;if(!view.fallback)view.setCameraMode(dynasty?.role==='manager'?'broadcast':'first');view.rebuildPlayers();$('home-abbr').textContent=teamPresentation(game.settings,0,TEAMS).short;refreshCamera();$('menu').classList.add('hidden');$('hud').classList.add('hidden');$('pause').classList.add('hidden');document.body.classList.add('playing');document.body.classList.toggle('goalie-mode',playerMode==='goalie');$('touch-controls').classList.add('hidden');$('start').blur();previousMode='';refreshHints();if(game.drill){beginIntro('match');finishIntro();}else if(dynasty)beginIntro('match');else anthemPrelude();
 }
 let anthemPlayer=null;
@@ -342,13 +344,16 @@ function managerPanel(){
 }
 function syncUI(){
  managerPanel();
+ const hud=$('legacy-commentary');if(hud){hud.hidden=performance.now()>legacyUntil||!legacyComment||!['play','goal','replay','faceoff'].includes(game.mode);hud.textContent=legacyComment;}
+ if(game.mode==='final'&&!legacyFriendLogged&&['host','guest','local'].includes(legends?.mode)){legacyFriendLogged=true;try{const list=JSON.parse(localStorage.getItem('ice.friend.results.v1')||'[]');list.unshift({home:TEAMS[game.settings.home].short,away:TEAMS[game.settings.away].short,score:[...game.score],date:new Date().toLocaleDateString(),mode:legends.mode});localStorage.setItem('ice.friend.results.v1',JSON.stringify(list.slice(0,100)));}catch{}}
+ if(game.mode==='menu')legacyFriendLogged=false;
   document.body.classList.toggle("bench-live",game.onBench&&!game.settings.manager);
   document.body.classList.toggle('dx-first',view?.cameraMode==='first'&&!game.onBench&&!intro&&['play','faceoff','goal'].includes(game.mode));
   if(game.zamboni){$('callout').classList.add('hidden');$('shot-hud').classList.add('hidden');return;}
   $('home-score').textContent=game.score[0];$('away-score').textContent=game.score[1];
   const secs=Math.ceil(game.clock);$('clock').textContent=game.period>3&&secs<=0?'SD':`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
   $('period-label').textContent=academy?'PRACTICE':(['','1ST','2ND','3RD'][game.period]||'OT');if(academy)$('clock').textContent=(academy.index+1)+'/'+academy.steps.length;$('shot-count').textContent=`SHOTS ${game.stats.shots[0]} – ${game.stats.shots[1]}`;
-  const p=game.players[game.selected];$('player-role').textContent=p.role;$('player-name').textContent=p.lastName||p.name;$('player-number').textContent=`#${p.number}`;$('possession').textContent=game.settings.playerMode==='goalie'?(p.glove>.7?'GLOVE EXTENDED':p.blocker>.7?'BLOCKER EXTENDED':p.butterfly?'BUTTERFLY':'PROTECT THE NET'):'FREE PUCK · '+Math.round(Math.hypot(game.puck.vx,game.puck.vz)*.68)+' MPH';
+  const p=game.players[game.selected];$('player-role').textContent=p.role;$('player-name').textContent=p.lastName||p.name;$('player-number').textContent=`#${p.number}`;$('possession').textContent=game.settings.playerMode==='goalie'?(p.glove>.7?'GLOVE EXTENDED':p.blocker>.7?'BLOCKER EXTENDED':p.butterfly?'BUTTERFLY':'PROTECT THE NET'):p.brokenStick?'BROKEN STICK · RETURN TO BENCH':'FREE PUCK · '+Math.round(Math.hypot(game.puck.vx,game.puck.vz)*.68)+' MPH';
   $('stamina-bar').style.width=`${game.stamina*100}%`;$('stamina-bar').style.background=game.stamina<.2?'#ff6a5a':'var(--lime)';
   $('shot-hud').classList.toggle('hidden',game.charge<=0);$('power-bar').style.width=`${game.charge*100}%`;
   if(game.mode==='faceoff'){
@@ -405,7 +410,7 @@ function refreshClub(){
  if(!expansion)return;if(dynastyEmbedded){updateTeams();return;}const club=expansion.club();let option=$('home-team').querySelector('option[value="club"]');if(!option){option=document.createElement('option');option.value='club';$('home-team').appendChild(option);}option.textContent='★ '+club.city+' '+club.name+' (Custom)';
  $('home-team').value=club.enabled?'club':String(home);game.settings.club={...club};rosterSignature='';updateTeams('home');
 }
-function runGame(){if(quickCards){document.querySelector('.card-header span').textContent='MY CARD LINEUP · QUICK MATCH';$('mode-note').textContent='MY CARDS · QUICK MATCH ONLY';const note=document.createElement('p');note.className='setting-note';note.textContent='To edit cards or open packs, return to your original game tab and open Quick 3D again.';$('start').after(note);}applyMotion(); $('loading').classList.add('hidden');refreshPlayerPicker();refreshHints();if(!dynastyEmbedded)beginIntro('opening');void rosterStore.init().then(()=>{if(dynastyEmbedded){dxReady=true;dxPost('DX_READY');}});requestAnimationFrame(frame);}
+function runGame(){if(winter){document.body.classList.add('winter-classic');game.settings.winter=true;const label=document.querySelector('.card-header span');if(label)label.textContent='WINTER CLASSIC · OUTDOOR EXHIBITION';}if(!$('legacy-commentary')){const b=document.createElement('div');b.id='legacy-commentary';b.hidden=true;b.style.cssText='position:fixed;bottom:14%;left:50%;transform:translateX(-50%);max-width:min(85vw,620px);z-index:16;pointer-events:none;background:#071526d9;color:#d8f4ff;border:1px solid #72b7e1;border-radius:8px;padding:10px 16px;text-align:center;font-weight:bold';document.body.append(b);}if(quickCards){document.querySelector('.card-header span').textContent='MY CARD LINEUP · QUICK MATCH';$('mode-note').textContent='MY CARDS · QUICK MATCH ONLY';const note=document.createElement('p');note.className='setting-note';note.textContent='To edit cards or open packs, return to your original game tab and open Quick 3D again.';$('start').after(note);}applyMotion(); $('loading').classList.add('hidden');refreshPlayerPicker();refreshHints();if(!dynastyEmbedded)beginIntro('opening');void rosterStore.init().then(()=>{if(dynastyEmbedded){dxReady=true;dxPost('DX_READY');}});requestAnimationFrame(frame);}
 try{view=new RinkRenderer($('rink'),game);runGame();}catch(error){
   console.error(error);$('loading').innerHTML='<div class="wordmark">RINK<span>26</span></div><h2>3D GRAPHICS NEED YOUR GPU</h2><p style="max-width:480px;padding:0 25px;text-align:center;color:#a8bacb">The original 3D characters are restored. In Chrome or Edge on Windows, open Settings → System, enable graphics acceleration, restart the browser, then return here.</p><button class="primary" style="width:200px" id="reload">RETRY 3D</button><button class="secondary" id="compat">PLAY 2D COMPATIBILITY MODE</button><button class="secondary" id="menus-only">TEAM & CAREER MENUS</button>';$('reload').onclick=()=>location.reload();$('compat').onclick=()=>{view=new CompatibilityRenderer($('rink'),game);refreshCamera();runGame();};$('menus-only').onclick=()=>{$('loading').classList.add('hidden');game.mode='menu';rosterStore.init();};
 }

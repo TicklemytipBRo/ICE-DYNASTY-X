@@ -1,6 +1,6 @@
 // Team decisions are deliberately slower than the physics tick. A plan changes
 // with the play, not on every frame. All puck movement still comes from contact.
-import {ICE,clamp,bladeTarget} from './physics.mjs?v=legends1';
+import {ICE,clamp,bladeTarget} from './physics.mjs?v=legacy25';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const dirOf=t=>t===0?1:-1;
 const unit=(x,z)=>{const m=Math.hypot(x,z)||1;return {x:x/m,z:z/m};};
@@ -59,7 +59,7 @@ export function updateTactics(g,dt){
    state.pursuer=userHasPlay?null:ranked[0]?.p.id??null;
    state.support=(hell?ranked.find(o=>o.p.id!==state.pursuer&&o.p.slot<3)||ranked.find(o=>o.p.id!==state.pursuer):ranked.find(o=>o.p.id!==state.pursuer))?.p.id??null;
   }
-  state.target=target;
+  if(hell&&g.opponentRead){const r=g.opponentRead,bias=(r.right-r.left)/(2+r.right+r.left);state.readBias=bias;state.readStyle=r.pass>r.shot*1.5?'passing':r.rush>12?'rush':'shooting';if(!state.attack&&k.lastTeam===0){target.z=clamp(target.z+bias*2,-24,24);}}state.target=target;
   state.attack=k.lastTeam===team||k.lastTeam==null&&k.vx*d>3;
  }
 }
@@ -182,7 +182,7 @@ export function tacticalAI(g,p,dt){
  }
  if(hell){
   if(!attack&&p.id===state.support&&p.slot<3){p.aiRole='lane pressure';const carrier=g.players[k.lastOwner];const read=carrier&&carrier.team!==p.team?carrier:k;tx=read.x+(read.vx||0)*.20-d*4.7;tz=read.z+(read.vz||0)*.20+wing*3.8;}
-  else if(!attack&&p.slot>=3){p.aiRole='slot coverage';tx=d*Math.max(-46,Math.min(-18,x-10));tz=clamp(k.z*.35+wing*6,-12,12);}
+  else if(!attack&&p.slot>=3){p.aiRole='slot coverage';tx=d*Math.max(-46,Math.min(-18,x-10)-(state.readStyle==='rush'?2:0));tz=clamp(k.z*.35+wing*6+(state.readBias||0)*3,-12,12);}
   else if(attack&&p.slot<3&&p.id!==state.support){p.aiRole=x>38?'rebound threat':'scoring outlet';tx=k.x+d*(x>38?3:x>30?7:15);tz=wing*(x>38?5.5:x>27?9:14);}
  }
  // Tag up at the offensive blue line before entering: no repeated automatic offside.
