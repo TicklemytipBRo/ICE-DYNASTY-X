@@ -4,7 +4,7 @@
 let active=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shell=document.createElement('div');shell.id='dxSetup';shell.className='dx-overlay';shell.hidden=true;shell.setAttribute('role','dialog');shell.setAttribute('aria-modal','true');document.body.append(shell);
-const arena=document.createElement('div');arena.id='dxArena';arena.hidden=true;arena.innerHTML='<div class="dx-arena-bar"><div><b>ICE DYNASTY X</b><span id="dxFixture"></span></div><button class="dx-exit" id="dxExit">Return to franchise</button></div><div class="dx-frame-host" id="dxFrameHost"></div>';document.body.append(arena);
+const arena=document.createElement('div');arena.id='dxArena';arena.hidden=true;arena.innerHTML='<div class="dx-arena-bar"><div><b>ICE DYNASTY X</b><span id="dxFixture"></span></div><button class="dx-exit" id="dxExit">Save &amp; return to main game</button></div><div class="dx-frame-host" id="dxFrameHost"></div>';document.body.append(arena);
 const schedule=window.dxLeagueSchedule, names=()=>Object.keys(TEAMS),nextFixture=()=>schedule.fixture(state,names());
 makeLeagueSlate=()=>schedule.slate(state,names());
 function renderSchedule(){
@@ -45,9 +45,9 @@ function openArena(config,onResult=null){
  if(active)return false;
  const fixture=config.fixture;
  active={config,onResult,settled:false};closeSetup();arena.hidden=false;arena.classList.toggle('dx-tutorial-arena',!!config.tutorial);document.body.classList.add('dx-in-arena');
- $('dxExit').textContent=config.tutorial?'Return to tutorial':config.career?'Return to Be a Pro':'Return to franchise';
+ $('dxExit').textContent=config.tutorial?'Return to tutorial':'Save & return to main game';
  $('dxFixture').textContent=fixture[1]+' @ '+fixture[0]+' · '+(config.tutorial?'Guided practice · ':config.training?'Training · ':config.development?'Affiliate · ':config.career?'Be a Pro · ':'')+'Game '+(config.gameIndex+1);
- const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=legacy25';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
+ const frame=document.createElement('iframe');frame.id='dxRinkFrame';frame.title='Ice Dynasty X first-person hockey';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.src='./rink/index.html?dynasty=1&v=save-return1';$('dxFrameHost').replaceChildren(frame);active.frame=frame;frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'DX_INIT',config},location.origin));return true;
 }
 window.dxOpenTutorial=(role,onDone)=>{
  if(active||!state.userTeam)return false;
@@ -59,13 +59,21 @@ function closeArena(force=false){
  if(!active)return;if(!active.config.tutorial&&!active.settled&&!force&&!confirm('Leave this unfinished match? No result or progress will be recorded.'))return;
  $('dxFrameHost').replaceChildren();arena.hidden=true;document.body.classList.remove('dx-in-arena');active=null;
 }
-$('dxExit').onclick=()=>{const settled=active?.settled,career=active?.config.career;closeArena();if(settled)show(career?'beapro':'season');};
+function saveAndReturnArena(){
+ if(!active)return false;
+ if(active.config.tutorial){closeArena(true);return true;}
+ if(!active.settled&&!confirm('Leave this unfinished match? Your existing club and career progress will be saved, but the unfinished match will not count.'))return false;
+ try{writeCheckpoint(checkpoint);refreshSaveButtons();}catch(e){toast('Save failed. Your game is still open; check browser storage and try again.');return false;}
+ closeArena(true);show('home');toast('Progress saved · Back in the main game.');return true;
+}
+$('dxExit').onclick=saveAndReturnArena;
 window.addEventListener('message',e=>{
  if(!active||e.origin!==location.origin||e.source!==active.frame?.contentWindow)return;
  const msg=e.data;if(!msg||typeof msg!=='object')return;
  if(msg.type==='DX_READY'){active.frame.contentWindow.postMessage({type:'DX_INIT',config:active.config},location.origin);return;}
  if(msg.token!==active.config.token)return;
  if(msg.type==='DX_TUTORIAL_DONE'&&active.config.tutorial){const done=active.onResult;closeArena(true);done?.();return;}
+ if(msg.type==='DX_SAVE_RETURN'){saveAndReturnArena();return;}
  if(msg.type==='DX_EXIT'){const settled=active.settled,career=active.config.career;closeArena(settled);if(settled)show(career?'beapro':'season');return;}
  if(msg.type==='DX_RESULT'&&!active.config.tutorial)settle(msg);
 });
@@ -95,7 +103,7 @@ function settle(msg){
  }finally{generateScore=oldScore;buildGameEvents=oldEvents;}
 }
 const backHome=()=>{closeArena(true);show('season');};
-window.dxQuickStart=()=>{if(window.openQuickLineup)window.openQuickLineup();else window.open('./rink/?v=legacy25&quick=1','_blank','noopener');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
+window.dxQuickStart=()=>{if(window.openQuickLineup)window.openQuickLineup();else window.dxLaunchRink('./rink/?v=save-return1&quick=1');};window.dxOpen=setup;window.dxOpenManager=()=>setup(true);window.dxClose=closeArena;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shell.hidden)closeSetup();});
 const h=document.querySelector('#home .hero-main .buttons');if(h){const b=document.createElement('button');b.className='btn dx-play';b.innerHTML='PLAY SCHEDULED GAME IN 3D <span>↗</span>';b.onclick=setup;h.prepend(b);const quick=h.querySelector('[onclick="quickPlay()"]');if(quick)quick.textContent='SIMULATE GAME';}
 const season=document.querySelector('#season .buttons');if(season){const b=document.createElement('button');b.className='btn dx-play';b.textContent='PLAY NEXT GAME IN 3D';b.onclick=setup;season.prepend(b);}
@@ -104,7 +112,26 @@ const desc=document.querySelector('.hero-copy p');if(desc)desc.textContent='Coll
 const nav=document.querySelector('#tabs');if(nav){const b=document.createElement('button');b.className='tab dx-tab';b.textContent='QUICK 3D';b.onclick=window.dxQuickStart;nav.append(b);}
 const logo=document.querySelector('.brand');if(logo)logo.innerHTML='ICE <b>DYNASTY</b> <em>X</em>';
 const sub=document.querySelector('.brandLockup .sub');if(sub)sub.textContent='Franchise · Arena · Ultimate Team';
-const checkpoint='ice.dx.manual.v1';
+const checkpoint='ice.dx.manual.v1',returnCheckpoint='ice.dx.return.v1';
+function snapshotRun(){
+ writeCurrentSlot(true);
+ const tutorial=$('tutorial')?.classList.contains('show');
+ return {data:state,time:Date.now(),tutorial:tutorial?{utt:typeof UTT==='object'?UTT:null,session:typeof tutSession==='object'?tutSession:null}:null};
+}
+function writeCheckpoint(key,extra={}){
+ const slot={...snapshotRun(),...extra};localStorage.setItem(key,JSON.stringify(slot));return slot;
+}
+function refreshSaveButtons(){showSlot();document.querySelectorAll('.dx-resume').forEach(b=>b.hidden=false);}
+window.dxLaunchRink=url=>{
+ try{
+  const target=new URL(url,location.href);
+  if(target.origin!==location.origin||!target.pathname.includes('/rink/'))throw Error('Invalid arena');
+  const token=crypto.randomUUID?.()||String(Date.now())+Math.random();
+  writeCheckpoint(returnCheckpoint,{token});
+  target.searchParams.set('returnRun',token);
+  location.href=target.href;return true;
+ }catch(e){toast('Could not save your progress before opening the arena. Check browser storage.');return false;}
+};
 function showSlot(){
  const label=$('startSaveLabel');
  if(!label)return;
@@ -117,17 +144,16 @@ renderStartScreen=function(...args){drawStart(...args);showSlot()};
 showSlot();
 function saveRun(button){
  try{
- writeCurrentSlot(true);
  if(localStorage.getItem(checkpoint)&&!confirm('Replace your saved franchise on this browser?'))return;
- localStorage.setItem(checkpoint,JSON.stringify({data:state,time:Date.now()}));
+ writeCheckpoint(checkpoint);
  showSlot();button.textContent='SAVED ✓';
  document.querySelectorAll('.dx-resume').forEach(b=>b.hidden=false);
  setTimeout(()=>button.textContent='SAVE GAME',2200);
  }catch{alert('Could not save. Check browser storage space and permissions.')}
 }
-function resume(){
+function resume(slot=null,returning=false){
  try{
- const slot=JSON.parse(localStorage.getItem(checkpoint));
+ if(!slot||!slot.data)slot=JSON.parse(localStorage.getItem(checkpoint));
  if(!slot?.data?.collection)throw Error();
  window.franchiseDynasty?.beforeReset();
  window.packCinema?.cancel();
@@ -137,8 +163,10 @@ function resume(){
  refreshAllV6();window.__introCleared=true;
  $('startScreen').classList.remove('show','leaving');
  $('tutorial')?.classList.remove('show');show('home');
- toast('Franchise loaded · '+new Date(slot.time).toLocaleString());
- }catch{alert('Unable to load the saved game on this browser.')}
+ if(slot.tutorial){startTutorial(true);if(slot.tutorial.utt&&typeof UTT==='object')Object.assign(UTT,slot.tutorial.utt,{practiceRunning:false});if(slot.tutorial.session&&typeof tutSession==='object')Object.assign(tutSession,slot.tutorial.session,{practiceRunning:false});renderUltimateTutorial();}
+ if(returning){$('studioSkip')?.click();toast('Progress saved · Back in the main game.');}else toast('Franchise loaded · '+new Date(slot.time).toLocaleString());
+ return true;
+ }catch{alert('Unable to load the saved game on this browser.');return false;}
 }
 function toolRow(withSave){
  const row=document.createElement('div');
@@ -151,17 +179,17 @@ function toolRow(withSave){
  add('QUICK 3D ARENA',()=>window.dxQuickStart(),'#79f1ca');
  add('BE A PRO 3D',()=>window.openBapCareer?.(),'#79f1ca');
  for(const [id,label] of [['arena','ARENA CUSTOMIZER'],['team','TEAM BUILDER']]){
- const b=add(label,()=>window.open('./rink/?v=legacy25&edit='+id,'_blank','noopener'));
- b.title='Opens Quick Match in a new tab. Save your design there.';
+ const b=add(label,()=>window.dxLaunchRink('./rink/?v=save-return1&edit='+id));
+ b.title='Opens the 3D editor after saving your run. Save your design there, then return.';
  }
- add('PHYSICS PRACTICE',()=>window.open('./rink/?v=legacy25&practice=1','_blank','noopener'),'#ffd681');
+ add('PHYSICS PRACTICE',()=>window.dxLaunchRink('./rink/?v=save-return1&practice=1'),'#ffd681');
  if(withSave)add('SAVE GAME',saveRun,'#cefa54');
  return row;
 }
 const start=$('startSaveButton')||document.querySelector('.startButtons button:last-child');
 if(start){
  const row=toolRow(true);
- const b=document.createElement('button');b.className='startSecondary dx-resume';b.textContent='RESUME SAVE';b.onclick=resume;
+ const b=document.createElement('button');b.className='startSecondary dx-resume';b.textContent='RESUME SAVE';b.onclick=()=>resume();
  b.hidden=true;try{b.hidden=!localStorage.getItem(checkpoint)}catch{}
  row.append(b);start.parentElement.after(row);
  if(start.id==='startSaveButton')start.remove();
@@ -170,6 +198,22 @@ if(h)h.before(toolRow(true));renderSchedule();
 if(nav){
  const saveBtn=document.createElement('button');saveBtn.className='tab dx-tab';saveBtn.textContent='SAVE GAME';saveBtn.onclick=()=>saveRun(saveBtn);nav.prepend(saveBtn);
 }
+// Restore only an explicit arena return; ordinary entry still starts a fresh run.
+window.addEventListener('DOMContentLoaded',()=>{
+ const url=new URL(location.href),token=url.searchParams.get('returnRun'),manual=url.searchParams.get('resume')==='1';
+ if(!token&&!manual)return;
+ try{
+  const slot=JSON.parse(localStorage.getItem(token?returnCheckpoint:checkpoint)||'null');
+  if(!slot?.data?.collection||(token&&slot.token!==token)){if(token)toast('No matching arena save found. Use Resume Save if available.');return;}
+  if(!resume(slot,true))return;
+  if(token){
+   // Never overwrite a real saved franchise with a blank practice entry.
+   if(state.userTeam||state.collection.length||state.bap?.created){writeCheckpoint(checkpoint);refreshSaveButtons();}
+   localStorage.removeItem(returnCheckpoint);
+  }
+  url.searchParams.delete('returnRun');url.searchParams.delete('resume');history.replaceState(null,'',url);
+ }catch(e){toast('Could not restore or save the run. Your checkpoint was kept where possible.');}
+},{once:true});
 })();
 
 

@@ -1355,7 +1355,7 @@ function ensureV6UI(){
 }
 function openSaveManager(){ensureV6UI();renderSaveManager();document.getElementById('saveOverlay')?.classList.add('show')}
 function closeSaveManager(){document.getElementById('saveOverlay')?.classList.remove('show')}
-function renderSaveManager(){const el=document.getElementById('saveSlots');if(el)el.innerHTML=`<div class="saveSlot active"><h3>Fresh Run</h3><div class="saveMeta">${escapeHtmlV6(state.userTeam||'No franchise selected')} • Year ${state.year||1} • ${state.collection.length} cards • ${state.coins.toLocaleString()} coins</div><p class="sub">20 starter cards, 80 OVR max. Buy packs to upgrade your club. Progress is not restored on re-entry.</p></div>`;const sum=document.getElementById('saveSettingsSummary');if(sum)sum.textContent='Fresh run mode: progress resets on entry. Only presentation and music preferences are kept.';}
+function renderSaveManager(){const el=document.getElementById('saveSlots');if(el)el.innerHTML=`<div class="saveSlot active"><h3>Fresh Run</h3><div class="saveMeta">${escapeHtmlV6(state.userTeam||'No franchise selected')} • Year ${state.year||1} • ${state.collection.length} cards • ${state.coins.toLocaleString()} coins</div><p class="sub">20 starter cards, 80 OVR max. Buy packs to upgrade your club. Use Save Game or Save & Return in the arena to preserve progress; Resume Save restores it.</p></div>`;const sum=document.getElementById('saveSettingsSummary');if(sum)sum.textContent='Fresh run on ordinary entry. Use Resume Save or the arena’s Save & Return button to restore your saved club, cards and career.';}
 function escapeHtmlV6(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderCommandDock(){const rec=slotRecord(activeSaveId),s=document.getElementById('commandSave'),p=document.getElementById('commandPhase');if(s)s.textContent=rec?.name||'Save';if(p)p.textContent=state.phase==='regular'&&state.seasonGames===0?'PRESEASON':String(state.phase||'regular').toUpperCase();}
 
@@ -1693,12 +1693,12 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 
 
 <script src="assets/league-schedule.js?v=1"></script>
-<script src="assets/dynasty-x.js?v=legacy25"></script>
+<script src="assets/dynasty-x.js?v=save-return1"></script>
 <script src="assets/bap-career.js?v=legacy25"></script>
-<link rel="stylesheet" href="assets/franchise-clubs.css?v=starter4"><script src="assets/franchise-clubs.js?v=starter4"></script>
+<link rel="stylesheet" href="assets/franchise-clubs.css?v=starter4"><script src="assets/franchise-clubs.js?v=save-return1"></script>
 <link rel="stylesheet" href="assets/manager-office.css?v=manager1"><script src="assets/manager-office.js?v=manager1"></script>
 <script src="assets/studio-intro.js?v=1"></script>
-<link rel="stylesheet" href="assets/quick-lineup.css?v=1"><script src="assets/quick-lineup.js?v=legacy25"></script>
-<link rel="stylesheet" href="assets/legacy-expansion.css?v=legacy25"><script src="assets/legacy-expansion.js?v=legacy25"></script>
+<link rel="stylesheet" href="assets/quick-lineup.css?v=1"><script src="assets/quick-lineup.js?v=save-return1"></script>
+<link rel="stylesheet" href="assets/legacy-expansion.css?v=legacy25"><script src="assets/legacy-expansion.js?v=save-return1"></script>
 </body>
 </html>

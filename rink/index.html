@@ -13,7 +13,7 @@
   <main id="app">
     <div id="rink" aria-label="3D hockey rink"></div>
     <div class="vignette"></div>
-    <header class="topbar"><a class="wordmark" href="./" aria-label="RINK 26 home">DYNASTY<span>X</span><i></i></a><div class="edition">ICE DYNASTY <span>/</span> ARENA</div><div class="top-actions"><button id="sound" class="icon-button" aria-label="Mute audio" title="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><button id="fullscreen" class="icon-button" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><button id="pause" class="icon-button hidden" aria-label="Pause match" title="Pause (Esc)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button></div></header>
+    <header class="topbar"><a class="wordmark" href="./" aria-label="RINK 26 home">DYNASTY<span>X</span><i></i></a><div class="edition">ICE DYNASTY <span>/</span> ARENA</div><div class="top-actions"><button class="secondary" id="save-return-main" title="Save progress and return to main game" style="font-size:11px;white-space:normal;max-width:150px;padding:7px 10px;line-height:1.1">SAVE &amp; RETURN</button><button id="sound" class="icon-button" aria-label="Mute audio" title="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><button id="fullscreen" class="icon-button" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><button id="pause" class="icon-button hidden" aria-label="Pause match" title="Pause (Esc)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button></div></header>
     <section id="menu" class="menu">
       <div class="menu-heading"><div class="eyebrow"><span class="live-dash"></span> 32 NHL TEAMS / DAILY ROSTERS</div><h1>TAKE<br>THE <em>ICE.</em></h1><p>Every team. Every shift. Your ice.</p></div>
       <div class="match-card">
@@ -53,18 +53,24 @@
     <div id="loading"><div class="wordmark">DYNASTY<span>X</span></div><span>PREPARING THE ICE</span><i></i></div>
     <noscript>This game needs JavaScript enabled to run.</noscript>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=legacy25"></script>
+  <script type="module" src="./bootstrap.mjs?v=save-return1"></script>
 <script>
 (()=>{
 const get=id=>document.getElementById(id),key='dx.quickSetup.1',fields=['home-team','away-team','difficulty','period-length'];
+window.dxSaveRinkSetup=()=>{
+ try{localStorage.setItem(key,JSON.stringify([...fields.map(id=>get(id).value),get('mode-goalie').classList.contains('active')]));return true;}catch{return false;}
+};
 get('save-match').onclick=e=>{
- try{
- localStorage.setItem(key,JSON.stringify([...fields.map(id=>get(id).value),get('mode-goalie').classList.contains('active')]));
- e.target.textContent='SETUP SAVED ✓';
- }catch{e.target.textContent='SAVE FAILED'}
+ e.target.textContent=window.dxSaveRinkSetup()?'SETUP SAVED ✓':'SAVE FAILED';
  setTimeout(()=>get('save-match').textContent='SAVE SETUP',2200);
 };
 const params=new URLSearchParams(location.search);
+window.dxGoMainGame=()=>{
+ const target=new URL('../',location.href);target.searchParams.set('v','save-return1');
+ const token=params.get('returnRun');if(token)target.searchParams.set('returnRun',token);else target.searchParams.set('resume','1');
+ location.href=target.href;
+};
+get('save-return-main').onclick=()=>{if(params.has('dynasty'))return; if(window.dxSaveRinkSetup())window.dxGoMainGame();else alert('Could not save your arena setup. Check browser storage and try again.');};
 if(params.has('dynasty'))return;
 function ready(){
  if(!get('team-builder')||!get('loading').classList.contains('hidden'))return;
