@@ -489,6 +489,9 @@ body.mobileBuild .mobileMoreTools{display:grid;grid-template-columns:1fr 1fr;gap
 .cineNovelty .cineCardFrame{transform:none!important}
 .cineNovelty .cineArena{opacity:.22;animation:none!important}
 .cineNovelty .cineTierBanner{color:#ffe4a3;letter-spacing:.23em}
+.editionArtwork.novelty102 .editionRating{left:2.8%;top:2.1%;width:22%;height:20.7%;border:0;border-radius:0;box-shadow:none;background:linear-gradient(115deg,#0b151b,#030a10 85%);color:#dfbd69;align-items:flex-start;padding-left:1%;text-shadow:0 1px 1px #302615;letter-spacing:-.065em}
+.editionArtwork.novelty102 .editionRating strong{font-size:16cqw;line-height:1.05;transform:scaleX(.78) scaleY(1.16);transform-origin:left center;font-family:Impact,'Arial Narrow','Arial Black',sans-serif;letter-spacing:-.065em;background:linear-gradient(170deg,#fff0af,#e4bc66 35%,#a77a2e 61%,#f8da8a);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none}
+.editionArtwork.novelty102 .editionRating small{font-size:4.9cqw;letter-spacing:.04em;margin-top:8%;color:#e4bd65}
 @keyframes noveltyFade{0%,12%{opacity:0;filter:brightness(.3)}100%{opacity:1;filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){.cineNovelty .cinePresentation{animation:none!important}}
 </style></head>
@@ -681,8 +684,8 @@ const SPECIAL_CARD_EDITIONS=[
 const SPECIAL_EDITION_PULL_CHANCE=.45;
 // Novelty editions are intentionally separate from the ordinary collector lottery.
 const NOVELTY_CARD_EDITIONS=[
- {editionId:'novelty-trump-45',playerId:null,base:{id:null,name:'Donald Trump',team:'NONE',pos:'C',number:45,headshot:'assets/cards/trump-headshot.png',age:null,g:0,a:0,pts:0},title:'Novelty Edition',theme:'gold',art:'assets/cards/trump-45.webp',ovr:45,overlay:false,onceOnly:true,headline:'The 45 Card',bio:'A fictional hockey collectible featuring Donald Trump. This is a novelty card, not an NHL player or a claim about real hockey ability.',attributes:{SKT:97,SHT:95,HND:93,CHK:99,DEF:94},label:'Novelty • C / Power Forward'},
- {editionId:'novelty-palm-beach-pete',playerId:null,base:{id:null,name:'Palm Beach Pete',team:'NONE',pos:'C',number:55,headshot:'assets/cards/pete-headshot.png',age:null,g:0,a:0,pts:0},title:'Novelty Edition',theme:'gold',art:'assets/cards/palm-beach-pete.webp',ovr:99,overlay:false,onceOnly:true,headline:'Palm Beach Hockey Club',bio:'A fictional novelty hockey character using the supplied portrait of Jeffrey Epstein. This collectible is not an NHL player or a statement about real-world accomplishments.',attributes:{OVR:99},label:'Palm Beach Hockey Club • C / Power Forward'}
+ {editionId:'novelty-trump-45',playerId:null,base:{id:null,name:'Donald Trump',team:'NONE',pos:'C',number:45,headshot:'assets/cards/trump-headshot.png',age:null,g:0,a:0,pts:0},title:'Novelty Edition',theme:'gold',art:'assets/cards/trump-45.webp',ovr:102,overlay:false,onceOnly:true,headline:'The 45 Card',bio:'A fictional hockey collectible featuring Donald Trump. This is a novelty card, not an NHL player or a claim about real hockey ability.',attributes:{SKT:97,SHT:95,HND:93,CHK:99,DEF:94},label:'Novelty • C / Power Forward'},
+ {editionId:'novelty-palm-beach-pete',playerId:null,base:{id:null,name:'Palm Beach Pete',team:'NONE',pos:'C',number:55,headshot:'assets/cards/pete-headshot.png',age:null,g:0,a:0,pts:0},title:'Novelty Edition',theme:'gold',art:'assets/cards/palm-beach-pete.webp',ovr:102,overlay:false,onceOnly:true,headline:'Palm Beach Hockey Club',bio:'A fictional novelty hockey character using the supplied portrait of Jeffrey Epstein. This collectible is not an NHL player or a statement about real-world accomplishments.',attributes:{OVR:102},label:'Palm Beach Hockey Club • C / Power Forward'}
 ];
 const NOVELTY_CLAIM_KEY='ice-dynasty-x.novelty-claims.v1';
 const noveltyMemoryClaims=new Set();
@@ -713,7 +716,7 @@ const SKATER_POOL=PLAYERS.filter(p=>p.pos!=='G');
 function editionFor(p){return SPECIAL_CARD_EDITIONS.find(e=>e.editionId===p?.editionId)||NOVELTY_CARD_EDITIONS.find(e=>e.editionId===p?.editionId)||null}
 function makeSpecialEdition(edition){const base=edition.base||PLAYERS.find(p=>p.id===edition.playerId)||legacyById.get(edition.playerId);return {...base,editionId:edition.editionId,ovr:edition.ovr??100,special:true,...(edition.chemistry!==undefined?{cardChemistry:edition.chemistry}:{})}}
 function collectibleIdentity(p){return p?.earnedEdition?'earned:'+p.earnedEdition.id:editionFor(p)?'edition:'+p.editionId:playerIdentityV6(p)}
-function specialEditionArt(edition){const p=makeSpecialEdition(edition);return `<div class="editionArtwork edition-${edition.theme} ${edition.overlay===false?'editionOriginal':''}"><img src="${edition.art}" alt="${p.name} — ${edition.title}, ${p.ovr} OVR" loading="lazy">${edition.overlay===false?'':`<span class="editionRating" aria-label="${p.ovr} overall"><strong>${p.ovr}</strong><small>OVR</small></span>`}</div>`}
+function specialEditionArt(edition){const p=makeSpecialEdition(edition);return `<div class="editionArtwork edition-${edition.theme} ${edition.overlay===false?'editionOriginal':''} ${edition.onceOnly?'novelty102':''}"><img src="${edition.art}" alt="${p.name} — ${edition.title}, ${p.ovr} OVR" loading="lazy">${edition.overlay===false&&!edition.onceOnly?'':`<span class="editionRating" aria-label="${p.ovr} overall"><strong>${p.ovr}</strong><small>OVR</small></span>`}</div>`}
 function specialEditionCard(p,e,showStatus=false){
  const owned=state.collection.some(c=>c.editionId===e.editionId);
  return `<div class="card special editionCard edition-${e.theme}"><button class="editionArtButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="View ${p.name} ${e.title} biography">${specialEditionArt(e)}</button><div class="editionCaption"><div><b>${p.name}</b><small>${e.title} • ${p.ovr} OVR${showStatus?(owned?' • Owned':e.onceOnly?(noveltyClaims().has(e.editionId)?' • Already claimed':' • 10% once-only pull'):' • Elite Pack exclusive'):''}</small></div><button class="editionBioButton" type="button" onclick="openSpecialBio('${e.editionId}')" aria-label="Read ${p.name} special biography">BIO</button></div></div>`;
@@ -1459,7 +1462,7 @@ setTimeout(()=>{if(!window.__introCleared)document.getElementById('tutorial')?.c
 </script>
 
 
-<link rel="stylesheet" href="assets/pack-physics.css?v=1"><script src="assets/pack-physics.js?v=1"></script><script src="assets/pack-cinematics.js?v=novelty1"></script>
+<link rel="stylesheet" href="assets/pack-physics.css?v=1"><script src="assets/pack-physics.js?v=1"></script><script src="assets/pack-cinematics.js?v=novelty102"></script>
 <script src="assets/dynasty-hub.js?v=clubwheel1"></script>
 <script src="assets/music-dock.js?v=1"></script>
 <script id="mobileEditionScript">

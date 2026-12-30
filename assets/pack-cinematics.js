@@ -100,7 +100,7 @@
   if(!current)return;
   window.packPhysics?.clear();
   if(index>=current.items.length){finish();return}
-  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100,novelty=!!e?.onceOnly,special=!!p.special||p.ovr>=94;
+  const item=current.items[index],p=item.p,e=editionFor(p),perfect=p.ovr>=100&&!e?.onceOnly,novelty=!!e?.onceOnly,special=!!p.special||p.ovr>=94;
   const theme=e&&THEMES[e.theme]||[TEAMCOLORS[p.team]||current.pack.accent,current.pack.secondary];
   const stage=$('packStage');
   colors(perfect?(theme[0]||'#ffda82'):special?current.pack.accent:'#8bd9ff',perfect?theme[1]:current.pack.secondary);
