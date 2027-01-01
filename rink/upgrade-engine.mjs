@@ -1,5 +1,5 @@
-import {ICE,bladeTarget} from './physics.mjs?v=legacy25';
-import {HockeyGame,clamp} from './engine.mjs?v=legacy25';
+import {ICE,bladeTarget} from './physics.mjs?v=nomercy1';
+import {HockeyGame,clamp} from './engine.mjs?v=nomercy1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const SHOTS=['wrist','slap','snap'];
 export class HockeyGamePlus extends HockeyGame {

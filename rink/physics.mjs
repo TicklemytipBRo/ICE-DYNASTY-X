@@ -55,15 +55,15 @@ export function goalieEquipment(p){
   {center:local(p,.14,low?2.92:3.68,0),r:.42,kind:'mask'}
  ];
 }
-export function skating(p,ax,az,dt,speed,stop=false,facing=null){
+export function skating(p,ax,az,dt,speed,stop=false,facing=null,accelScale=1){
  const enabled=Math.hypot(ax,az)>.05&&p.stun<=0,n=unit(V(ax,0,az)),v=V(p.vx,0,p.vz);
  let next;
  if(stop){next=scale(v,Math.exp(-dt*12));p.edgeLoad=0;}
  else if(enabled){
   const forward=dot(v,n),lateral=sub(v,scale(n,forward)),edge=Math.abs(forward)/(mag(v)||1),turn=forward<0?5.9:2.4+edge*1.8;
   const cross=Math.abs(v.x*n.z-v.z*n.x);p.edgeLoad=clamp(cross/Math.max(1,speed),0,1);const acceleration=forward<0?39:21+edge*5+Math.min(5,cross*.42);
-  const ahead=forward+clamp(speed-forward,-acceleration*dt,acceleration*dt);
-  next=add(scale(n,ahead),scale(lateral,Math.exp(-dt*turn)));
+  const ahead=forward+clamp(speed-forward,-acceleration*dt*accelScale,acceleration*dt*accelScale);
+  next=add(scale(n,ahead),scale(lateral,Math.exp(-dt*turn*Math.sqrt(accelScale))));
   if(mag(next)>speed*1.15)next=scale(next,speed*1.15/mag(next));
  }else next=scale(v,Math.exp(-dt*(p.stun>0?1.7:.39)));
  p.vx=next.x;p.vz=next.z;
